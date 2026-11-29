@@ -74,5 +74,14 @@ screenshots of a real home. Tests, the demo and the screenshots use invented roo
 It follows Mushroom's language on purpose, so it does not look foreign next to those cards: a
 `ha-card` surface, a round 42 px state shape with a tinted background (`rgba(var(--rgb-*-color),
 .16)`) and the icon in full colour, two text lines per row (14 px/500 and 12 px secondary), and
-small uppercase section labels. The reason is the loudest element on the card, because it is the
-thing people open the card for.
+small uppercase section labels.
+
+The reason is the loudest element on the card, because it is the thing people open the card for:
+it sits directly under the title, behind a dot in its urgency colour, with the machine code as a
+small monospace line under the state on the right. It is not a separate block — that cost a strip
+of height for one sentence.
+
+The output bar is drawn on the boiler's own 0–100 % scale: the coloured part is where base, P and
+I add up, the rest of the track is what stays unused. A negative term keeps its sign in the legend
+and gets no segment. The terms are only shown while the boiler runs; when it is off they belong to
+an older evaluation and the card says "no demand" instead.

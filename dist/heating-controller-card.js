@@ -707,17 +707,6 @@ function formatNumber(value, digits = 1) {
 function formatMinutes(value) {
 	return value === void 0 ? "" : `${Math.round(value)} min`;
 }
-/** An ISO timestamp as a time of day, in the user's locale. */
-function formatTime(iso) {
-	if (iso === void 0) return "";
-	const date = new Date(iso);
-	if (Number.isNaN(date.getTime())) return "";
-	return date.toLocaleTimeString(void 0, {
-		hour: "2-digit",
-		minute: "2-digit",
-		hour12: false
-	});
-}
 // src/icons.ts
 /**
 * The icons the card draws, as path data.
@@ -1098,47 +1087,41 @@ var HeatingControllerCard = class extends i {
       fill: currentColor;
     }
 
-    .reason {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(var(--c), 0.09);
-      box-shadow: inset 3px 0 0 rgba(var(--c), 0.9);
+    /* The decision sentence, right under the title: the first thing to read. */
+    .reason-line {
+      margin-top: 3px;
+      font-size: 0.84rem;
+      line-height: 1.3;
     }
 
-    .reason-text {
-      flex: 1 1 auto;
-      min-width: 0;
-      font-size: 0.86rem;
-      line-height: 1.35;
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: rgb(var(--c));
+      vertical-align: 1px;
     }
 
     .reason-code {
-      flex: none;
-      padding: 4px 6px;
-      border-radius: 6px;
-      background: rgba(var(--c), 0.16);
-      color: rgb(var(--c));
+      margin-top: 4px;
+      color: var(--secondary-text-color);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.6rem;
-      font-weight: 500;
-      line-height: 1;
+      font-size: 0.58rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
     }
 
     .section {
-      margin-top: 18px;
+      margin-top: 14px;
     }
 
     .section-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .section-title {
@@ -1159,7 +1142,7 @@ var HeatingControllerCard = class extends i {
     }
 
     .metric + .metric {
-      margin-top: 12px;
+      margin-top: 10px;
     }
 
     .metric-head {
@@ -1190,7 +1173,7 @@ var HeatingControllerCard = class extends i {
     .bar {
       position: relative;
       height: 10px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       border-radius: 5px;
       background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.18);
     }
@@ -1225,7 +1208,7 @@ var HeatingControllerCard = class extends i {
 
     .tick-label {
       position: absolute;
-      top: 14px;
+      top: 12px;
       font-size: 0.62rem;
       color: var(--secondary-text-color);
       white-space: nowrap;
@@ -1286,7 +1269,7 @@ var HeatingControllerCard = class extends i {
       align-items: center;
       gap: 10px;
       min-width: 0;
-      padding: 6px 0;
+      padding: 4px 0;
     }
 
     .room + .room {
@@ -1331,7 +1314,6 @@ var HeatingControllerCard = class extends i {
       display: flex;
       align-items: baseline;
       gap: 8px;
-      margin-top: 1px;
       min-width: 0;
       font-size: 0.76rem;
       color: var(--secondary-text-color);
@@ -1414,7 +1396,7 @@ var HeatingControllerCard = class extends i {
     .controls {
       display: flex;
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 12px;
     }
 
     .btn {
@@ -1423,7 +1405,7 @@ var HeatingControllerCard = class extends i {
       align-items: center;
       justify-content: center;
       gap: 8px;
-      height: 42px;
+      height: 38px;
       padding: 0 12px;
       border: 0;
       border-radius: 10px;
@@ -1459,8 +1441,8 @@ var HeatingControllerCard = class extends i {
       display: flex;
       flex-wrap: wrap;
       gap: 4px 14px;
-      margin-top: 12px;
-      padding-top: 10px;
+      margin-top: 10px;
+      padding-top: 8px;
       border-top: 1px solid var(--divider-color);
       font-size: 0.7rem;
       color: var(--secondary-text-color);
@@ -1549,8 +1531,8 @@ var HeatingControllerCard = class extends i {
       </ha-card>`;
 		return b`<ha-card>
       <div class="content">
-        ${this._head(view)} ${this._reason(view)} ${this._boiler(view)} ${this._rooms(view)}
-        ${this._problems(view)} ${this._controls(view)} ${this._meta(view)}
+        ${this._head(view)} ${this._boiler(view)} ${this._rooms(view)} ${this._problems(view)}
+        ${this._controls(view)} ${this._meta(view)}
       </div>
     </ha-card>`;
 	}
@@ -1558,11 +1540,15 @@ var HeatingControllerCard = class extends i {
 		const boiler = view.boiler;
 		const state = BOILER_STATE[boiler.state] ?? BOILER_STATE["unavailable"];
 		const showOutput = boiler.heating && boiler.output !== void 0;
+		const reason = boiler.reason;
+		const tone = reason === void 0 ? "grey" : REASON_COLORS[reason.code] ?? "grey";
 		return b`<div class="head">
       ${shape(state?.icon ?? "radiator-off", state?.color ?? "grey")}
       <div class="head-main">
         <div class="title">${view.title}</div>
-        <div class="subtitle">${this._subtitle(view)}</div>
+        ${reason === void 0 ? b`<div class="subtitle">${boiler.label}</div>` : b`<div class="reason-line">
+                <span class="dot" style="--c: ${color(tone)}"></span>${reason.message}
+              </div>`}
       </div>
       <div class="head-end">
         ${showOutput ? b`<span class="hero"
@@ -1570,29 +1556,8 @@ var HeatingControllerCard = class extends i {
               >` : b`<span class="chip" style="--c: ${color(state?.color ?? "grey")}"
                 >${icon(state?.icon ?? "radiator-off")}${boiler.label}</span
               >`}
+        ${reason === void 0 ? A : b`<span class="reason-code">${reason.code}</span>`}
       </div>
-    </div>`;
-	}
-	_subtitle(view) {
-		const boiler = view.boiler;
-		if (boiler.heating) {
-			const run = formatMinutes(boiler.runMinutes);
-			return run ? `${boiler.label} · ${run}` : boiler.label;
-		}
-		if (boiler.state === "locked_out") {
-			const time = formatTime(boiler.lockoutUntil);
-			return time ? `Lockout ends ${time}` : "";
-		}
-		if (boiler.state === "paused") return "Rooms keep regulating";
-		if (boiler.state === "unavailable") return "No connection";
-		return "";
-	}
-	_reason(view) {
-		const reason = view.boiler.reason;
-		if (reason === void 0) return A;
-		return b`<div class="reason" style="--c: ${color(REASON_COLORS[reason.code] ?? "grey")}">
-      <div class="reason-text">${reason.message}</div>
-      <span class="reason-code">${reason.code}</span>
     </div>`;
 	}
 	_boiler(view) {
@@ -1650,7 +1615,7 @@ var HeatingControllerCard = class extends i {
           ${value}
         </div>
       </div>`;
-		if (output === void 0) return head(b`<span class="output-empty">no demand</span>`);
+		if (output === void 0 || !view.boiler.heating) return head(b`<span class="output-empty">no demand</span>`);
 		if (base === void 0 || proportional === void 0 || integral === void 0) return head(b`<span class="metric-value">${formatNumber(output, 0)} %</span>`);
 		/**
 		* A term can be negative: a room above its target pulls the proportional term down, and the

@@ -52,20 +52,3 @@ export function formatNumber(value: number | undefined, digits = 1): string {
 export function formatMinutes(value: number | undefined): string {
   return value === undefined ? '' : `${Math.round(value)} min`;
 }
-
-/** An ISO timestamp as a time of day, in the user's locale. */
-export function formatTime(iso: string | undefined): string {
-  if (iso === undefined) {
-    return '';
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-  // 24-hour time, like the reason messages the engine writes ("until 14:30").
-  return date.toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-}

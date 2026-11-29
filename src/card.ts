@@ -10,7 +10,7 @@ import { css, html, LitElement, nothing } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
 
 import { PLATFORM } from './discovery';
-import { formatMinutes, formatNumber, formatTime } from './format';
+import { formatMinutes, formatNumber } from './format';
 import { iconPath } from './icons';
 import type { HeatingControllerCardConfig, HomeAssistant } from './types';
 import { buildView } from './view';
@@ -209,47 +209,41 @@ export class HeatingControllerCard extends LitElement {
       fill: currentColor;
     }
 
-    .reason {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(var(--c), 0.09);
-      box-shadow: inset 3px 0 0 rgba(var(--c), 0.9);
+    /* The decision sentence, right under the title: the first thing to read. */
+    .reason-line {
+      margin-top: 3px;
+      font-size: 0.84rem;
+      line-height: 1.3;
     }
 
-    .reason-text {
-      flex: 1 1 auto;
-      min-width: 0;
-      font-size: 0.86rem;
-      line-height: 1.35;
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: rgb(var(--c));
+      vertical-align: 1px;
     }
 
     .reason-code {
-      flex: none;
-      padding: 4px 6px;
-      border-radius: 6px;
-      background: rgba(var(--c), 0.16);
-      color: rgb(var(--c));
+      margin-top: 4px;
+      color: var(--secondary-text-color);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.6rem;
-      font-weight: 500;
-      line-height: 1;
+      font-size: 0.58rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
     }
 
     .section {
-      margin-top: 18px;
+      margin-top: 14px;
     }
 
     .section-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .section-title {
@@ -270,7 +264,7 @@ export class HeatingControllerCard extends LitElement {
     }
 
     .metric + .metric {
-      margin-top: 12px;
+      margin-top: 10px;
     }
 
     .metric-head {
@@ -301,7 +295,7 @@ export class HeatingControllerCard extends LitElement {
     .bar {
       position: relative;
       height: 10px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       border-radius: 5px;
       background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.18);
     }
@@ -336,7 +330,7 @@ export class HeatingControllerCard extends LitElement {
 
     .tick-label {
       position: absolute;
-      top: 14px;
+      top: 12px;
       font-size: 0.62rem;
       color: var(--secondary-text-color);
       white-space: nowrap;
@@ -397,7 +391,7 @@ export class HeatingControllerCard extends LitElement {
       align-items: center;
       gap: 10px;
       min-width: 0;
-      padding: 6px 0;
+      padding: 4px 0;
     }
 
     .room + .room {
@@ -442,7 +436,6 @@ export class HeatingControllerCard extends LitElement {
       display: flex;
       align-items: baseline;
       gap: 8px;
-      margin-top: 1px;
       min-width: 0;
       font-size: 0.76rem;
       color: var(--secondary-text-color);
@@ -525,7 +518,7 @@ export class HeatingControllerCard extends LitElement {
     .controls {
       display: flex;
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 12px;
     }
 
     .btn {
@@ -534,7 +527,7 @@ export class HeatingControllerCard extends LitElement {
       align-items: center;
       justify-content: center;
       gap: 8px;
-      height: 42px;
+      height: 38px;
       padding: 0 12px;
       border: 0;
       border-radius: 10px;
@@ -570,8 +563,8 @@ export class HeatingControllerCard extends LitElement {
       display: flex;
       flex-wrap: wrap;
       gap: 4px 14px;
-      margin-top: 12px;
-      padding-top: 10px;
+      margin-top: 10px;
+      padding-top: 8px;
       border-top: 1px solid var(--divider-color);
       font-size: 0.7rem;
       color: var(--secondary-text-color);
@@ -684,8 +677,8 @@ export class HeatingControllerCard extends LitElement {
 
     return html`<ha-card>
       <div class="content">
-        ${this._head(view)} ${this._reason(view)} ${this._boiler(view)} ${this._rooms(view)}
-        ${this._problems(view)} ${this._controls(view)} ${this._meta(view)}
+        ${this._head(view)} ${this._boiler(view)} ${this._rooms(view)} ${this._problems(view)}
+        ${this._controls(view)} ${this._meta(view)}
       </div>
     </ha-card>`;
   }
@@ -694,12 +687,20 @@ export class HeatingControllerCard extends LitElement {
     const boiler = view.boiler;
     const state = BOILER_STATE[boiler.state] ?? BOILER_STATE['unavailable'];
     const showOutput = boiler.heating && boiler.output !== undefined;
+    const reason = boiler.reason;
+    const tone = reason === undefined ? 'grey' : (REASON_COLORS[reason.code] ?? 'grey');
 
     return html`<div class="head">
       ${shape(state?.icon ?? 'radiator-off', state?.color ?? 'grey')}
       <div class="head-main">
         <div class="title">${view.title}</div>
-        <div class="subtitle">${this._subtitle(view)}</div>
+        ${
+          reason === undefined
+            ? html`<div class="subtitle">${boiler.label}</div>`
+            : html`<div class="reason-line">
+                <span class="dot" style="--c: ${color(tone)}"></span>${reason.message}
+              </div>`
+        }
       </div>
       <div class="head-end">
         ${
@@ -711,38 +712,8 @@ export class HeatingControllerCard extends LitElement {
                 >${icon(state?.icon ?? 'radiator-off')}${boiler.label}</span
               >`
         }
+        ${reason === undefined ? nothing : html`<span class="reason-code">${reason.code}</span>`}
       </div>
-    </div>`;
-  }
-
-  private _subtitle(view: CardView): string {
-    const boiler = view.boiler;
-    if (boiler.heating) {
-      const run = formatMinutes(boiler.runMinutes);
-      return run ? `${boiler.label} · ${run}` : boiler.label;
-    }
-    if (boiler.state === 'locked_out') {
-      const time = formatTime(boiler.lockoutUntil);
-      return time ? `Lockout ends ${time}` : '';
-    }
-    if (boiler.state === 'paused') {
-      return 'Rooms keep regulating';
-    }
-    if (boiler.state === 'unavailable') {
-      return 'No connection';
-    }
-    return '';
-  }
-
-  private _reason(view: CardView): TemplateResult | typeof nothing {
-    const reason = view.boiler.reason;
-    if (reason === undefined) {
-      return nothing;
-    }
-    const tone = REASON_COLORS[reason.code] ?? 'grey';
-    return html`<div class="reason" style="--c: ${color(tone)}">
-      <div class="reason-text">${reason.message}</div>
-      <span class="reason-code">${reason.code}</span>
     </div>`;
   }
 
@@ -835,7 +806,7 @@ export class HeatingControllerCard extends LitElement {
         </div>
       </div>`;
 
-    if (output === undefined) {
+    if (output === undefined || !view.boiler.heating) {
       return head(html`<span class="output-empty">no demand</span>`);
     }
     if (base === undefined || proportional === undefined || integral === undefined) {
