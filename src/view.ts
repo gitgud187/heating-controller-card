@@ -43,6 +43,8 @@ export interface Room {
   errorK?: number;
   current?: number;
   target?: number;
+  /** The room's thermostat, for opening it and setting its target. */
+  thermostat?: string;
   /** Relative humidity in %, when the room's thermostat reports one. */
   humidity?: number;
   valvePosition?: number;
@@ -119,6 +121,7 @@ function roomOf(hass: HomeAssistant, room: Controller['rooms'][number]): Room {
   const target = attributeNumber(hass, statusId, 'target_temperature');
   const valvePosition = attributeNumber(hass, statusId, 'valve_position');
   const humidity = attributeNumber(hass, statusId, 'current_humidity');
+  const thermostat = statusObj?.attributes['thermostat'];
   const status = statusObj?.state;
   const valveObj = stateOf(hass, room.entities.valveOpen);
   const overheating = stateOf(hass, room.entities.overheating)?.state === 'on';
@@ -132,6 +135,7 @@ function roomOf(hass: HomeAssistant, room: Controller['rooms'][number]): Room {
     errorK,
     current,
     target,
+    ...(typeof thermostat === 'string' && thermostat !== '' ? { thermostat } : {}),
     humidity,
     valvePosition,
     valveOpen: valveObj?.state === 'on',

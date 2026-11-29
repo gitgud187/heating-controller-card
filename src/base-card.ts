@@ -45,6 +45,9 @@ export abstract class HeatingCard extends LitElement {
     if (config.controller !== undefined && typeof config.controller !== 'string') {
       throw new Error('"controller" must be a device id');
     }
+    if (config.room_controls !== undefined && typeof config.room_controls !== 'boolean') {
+      throw new Error('"room_controls" must be true or false');
+    }
     this.config = config;
   }
 

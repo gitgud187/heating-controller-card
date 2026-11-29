@@ -18,6 +18,12 @@ import { BOILER_STATE, color, emptyBlock, icon, REASON_COLORS, ROOM_STATUS, shap
 import type { ColorName } from './ui';
 import type { CardView, Room } from './view';
 
+/** At most this much extra padding above and below each room, in px. */
+const MAX_ROOM_EXTRA = 8;
+
+/** A stepper sends its target this long after the last press, as Mushroom's climate card does. */
+const STEPPER_DELAY_MS = 2000;
+
 export class HeatingControllerCard extends HeatingCard {
   static override properties = {
     hass: { attribute: false },
@@ -193,7 +199,8 @@ export class HeatingControllerCard extends HeatingCard {
         align-items: center;
         gap: 10px;
         min-width: 0;
-        padding: 3px 0;
+        /* --room-extra: the rest of the last grid row, spread over the rooms (see updated()). */
+        padding: calc(3px + var(--room-extra, 0px)) 0;
       }
 
       .room + .room {
@@ -232,6 +239,66 @@ export class HeatingControllerCard extends HeatingCard {
 
       .room-valve.open {
         color: rgb(var(--rgb-orange-color, 255, 152, 0));
+      }
+
+      .room-open {
+        cursor: pointer;
+      }
+
+      .room-open:focus-visible {
+        outline: 2px solid rgb(var(--rgb-primary-color, 3, 169, 244));
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+
+      /* Mushroom's climate stepper, at 30 instead of 42 px, so it fits a room line. */
+      .stepper {
+        flex: none;
+        display: flex;
+        align-items: center;
+        height: 30px;
+        border-radius: 10px;
+        background: var(--secondary-background-color);
+      }
+
+      .stepper button {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        color: var(--primary-text-color);
+        cursor: pointer;
+      }
+
+      .stepper button:disabled {
+        opacity: 0.38;
+        cursor: default;
+      }
+
+      .stepper button:not(:disabled):hover {
+        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.12);
+      }
+
+      .stepper svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+
+      .stepper-value {
+        min-width: 34px;
+        text-align: center;
+        font-size: 0.84rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stepper.pending .stepper-value {
+        color: rgb(var(--rgb-primary-color, 3, 169, 244));
       }
 
       .room-sub {
@@ -407,6 +474,24 @@ export class HeatingControllerCard extends HeatingCard {
     return 4 + (this._view?.rooms.length ?? 0);
   }
 
+  /** The controller, as on every card, and the room controls, which only this card has. */
+  public static override getConfigForm(): Record<string, unknown> {
+    const base = HeatingCard.getConfigForm() as {
+      schema: unknown[];
+      computeLabel: (schema: { name?: string }) => string | undefined;
+      computeHelper: (schema: { name?: string }) => string | undefined;
+    };
+    return {
+      schema: [...base.schema, { name: 'room_controls', selector: { boolean: {} } }],
+      computeLabel: (schema: { name?: string }): string | undefined =>
+        schema.name === 'room_controls' ? 'Room controls' : base.computeLabel(schema),
+      computeHelper: (schema: { name?: string }): string | undefined =>
+        schema.name === 'room_controls'
+          ? "A − / + stepper on every room that sets its thermostat's target."
+          : base.computeHelper(schema),
+    };
+  }
+
   public getGridOptions(): GridOptions {
     // Its height follows the rooms and problems it shows, rounded up to whole rows (see below).
     return { columns: 6, rows: 'auto', min_columns: 3, min_rows: 2 };
@@ -414,6 +499,7 @@ export class HeatingControllerCard extends HeatingCard {
 
   private _resize?: ResizeObserver;
   private _observed?: HTMLElement;
+  private _roomExtra = 0;
 
   /**
    * Round the card's height up to whole rows of the sections grid (56 px rows, 8 px gaps), so its
@@ -439,8 +525,18 @@ export class HeatingControllerCard extends HeatingCard {
         style.borderTopWidth,
         style.borderBottomWidth,
       ].reduce((sum, value) => sum + (Number.parseFloat(value) || 0), 0);
-      const rows = rowsFor(content.getBoundingClientRect().height + frame);
-      card.style.minHeight = `${rows * 64 - 8}px`;
+      // The room rows carry `--room-extra` padding on both sides; take it out to get the height
+      // the content needs, then hand what is left of the last row back to the rooms.
+      const rooms = content.querySelectorAll('.room').length;
+      const natural = content.getBoundingClientRect().height - 2 * rooms * this._roomExtra;
+      const height = rowsFor(natural + frame) * 64 - 8;
+      const slack = height - natural - frame;
+      const extra = rooms === 0 ? 0 : Math.min(MAX_ROOM_EXTRA, Math.floor(slack / rooms) / 2);
+      if (extra !== this._roomExtra) {
+        this._roomExtra = extra;
+        card.style.setProperty('--room-extra', `${extra}px`);
+      }
+      card.style.minHeight = `${height}px`;
     });
     this._resize.observe(content);
   }
@@ -450,6 +546,17 @@ export class HeatingControllerCard extends HeatingCard {
     this._resize?.disconnect();
     this._resize = undefined;
     this._observed = undefined;
+    // A target still waiting for its delay is sent now rather than lost with the view.
+    for (const [entityId, { value, timer }] of this._pending) {
+      clearTimeout(timer);
+      void this.hass.callService(
+        'climate',
+        'set_temperature',
+        { temperature: value },
+        { entity_id: entityId },
+      );
+    }
+    this._pending.clear();
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -597,7 +704,9 @@ export class HeatingControllerCard extends HeatingCard {
       color: 'grey' as ColorName,
     };
     const simple = room.status === 'window_open' || room.status === 'thermostat_off';
-    const temps = this._temperatures(room, simple);
+    const stepper = this.config?.room_controls === true ? this._stepper(room) : nothing;
+    // With the stepper the target stands there, so the line keeps only the current temperature.
+    const temps = this._temperatures(room, simple || stepper !== nothing);
     const errorK =
       !simple &&
       room.errorK !== undefined &&
@@ -608,11 +717,40 @@ export class HeatingControllerCard extends HeatingCard {
     const valve = this._valve(room);
     const details = [temps, errorK].filter((part) => part !== '').join(' · ');
 
+    const open = room.thermostat === undefined ? undefined : this._opener(room.thermostat);
     return html`<div class="room">
-      ${shape(status.icon, status.color, true)}
+      ${
+        open === undefined
+          ? shape(status.icon, status.color, true)
+          : html`<span
+              class="room-open"
+              role="button"
+              tabindex="-1"
+              title="Open ${room.name}"
+              @click=${open}
+              >${shape(status.icon, status.color, true)}</span
+            >`
+      }
       <div class="room-body">
         <div class="room-line">
-          <span class="room-name">${room.name}</span>
+          ${
+            open === undefined
+              ? html`<span class="room-name">${room.name}</span>`
+              : html`<span
+                  class="room-name room-open"
+                  role="button"
+                  tabindex="0"
+                  title="Open ${room.name}"
+                  @click=${open}
+                  @keydown=${(event: KeyboardEvent): void => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      open();
+                    }
+                  }}
+                  >${room.name}</span
+                >`
+          }
           ${valve === '' ? nothing : html`<span class="room-valve ${this._valveOpen(room) ? 'open' : ''}">${valve}</span>`}
         </div>
         <div class="room-sub">
@@ -633,7 +771,84 @@ export class HeatingControllerCard extends HeatingCard {
           }
         </div>
       </div>
+      ${stepper}
     </div>`;
+  }
+
+  /** Opens Home Assistant's own dialog of the thermostat, as a tap on any entity card does. */
+  private _opener(entityId: string): () => void {
+    return (): void => {
+      this.dispatchEvent(
+        new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true }),
+      );
+    };
+  }
+
+  /**
+   * Targets a stepper has shown but not yet sent, by thermostat. As in Mushroom's climate card a
+   * press changes the number at once and the service is called once the presses stop, so five
+   * presses send one command to the valve, not five.
+   */
+  private _pending = new Map<string, { value: number; timer: ReturnType<typeof setTimeout> }>();
+
+  private _stepper(room: Room): TemplateResult | typeof nothing {
+    const entityId = room.thermostat;
+    const climate = entityId === undefined ? undefined : this.hass.states[entityId];
+    const current = climate?.attributes['temperature'];
+    if (entityId === undefined || climate === undefined || typeof current !== 'number') {
+      return nothing;
+    }
+    const numberOr = (value: unknown, fallback: number): number =>
+      typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+    const step = numberOr(climate.attributes['target_temp_step'], 0.5);
+    const min = numberOr(climate.attributes['min_temp'], 5);
+    const max = numberOr(climate.attributes['max_temp'], 30);
+    const pending = this._pending.get(entityId);
+    const value = pending?.value ?? current;
+    const disabled = climate.state === 'unavailable' || climate.state === 'off';
+    const change = (direction: number): void => {
+      // Read the value at the press, not at the render: two quick presses both count.
+      const from = this._pending.get(entityId)?.value ?? current;
+      const next = Math.min(
+        max,
+        Math.max(min, Math.round((from + direction * step) / step) * step),
+      );
+      this._setPending(entityId, next);
+    };
+    return html`<div class="stepper ${pending === undefined ? '' : 'pending'}">
+      <button
+        type="button"
+        aria-label="Lower ${room.name}"
+        ?disabled=${disabled || value <= min}
+        @click=${(): void => change(-1)}
+      >
+        ${icon('minus')}
+      </button>
+      <span class="stepper-value">${formatNumber(value, step < 1 ? 1 : 0)}</span>
+      <button
+        type="button"
+        aria-label="Raise ${room.name}"
+        ?disabled=${disabled || value >= max}
+        @click=${(): void => change(1)}
+      >
+        ${icon('plus')}
+      </button>
+    </div>`;
+  }
+
+  private _setPending(entityId: string, value: number): void {
+    const previous = this._pending.get(entityId);
+    if (previous !== undefined) {
+      clearTimeout(previous.timer);
+    }
+    const timer = setTimeout(() => {
+      this._pending.delete(entityId);
+      void this.hass
+        .callService('climate', 'set_temperature', { temperature: value }, { entity_id: entityId })
+        .finally(() => this.requestUpdate());
+    }, STEPPER_DELAY_MS);
+    this._pending.set(entityId, { value, timer });
+    this.requestUpdate();
   }
 
   private _temperatures(room: Room, simple: boolean): string {

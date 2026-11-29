@@ -758,6 +758,7 @@ function roomOf(hass, room) {
 	const target = attributeNumber(hass, statusId, "target_temperature");
 	const valvePosition = attributeNumber(hass, statusId, "valve_position");
 	const humidity = attributeNumber(hass, statusId, "current_humidity");
+	const thermostat = statusObj?.attributes["thermostat"];
 	const status = statusObj?.state;
 	const valveObj = stateOf(hass, room.entities.valveOpen);
 	const overheating = stateOf(hass, room.entities.overheating)?.state === "on";
@@ -770,6 +771,7 @@ function roomOf(hass, room) {
 		errorK,
 		current,
 		target,
+		...typeof thermostat === "string" && thermostat !== "" ? { thermostat } : {},
 		humidity,
 		valvePosition,
 		valveOpen: valveObj?.state === "on",
@@ -826,6 +828,7 @@ var HeatingCard = class extends i {
 	setConfig(config) {
 		if (typeof config !== "object" || config === null) throw new Error("Invalid configuration");
 		if (config.controller !== void 0 && typeof config.controller !== "string") throw new Error("\"controller\" must be a device id");
+		if (config.room_controls !== void 0 && typeof config.room_controls !== "boolean") throw new Error("\"room_controls\" must be true or false");
 		this.config = config;
 	}
 	/** Every card finds the controller itself, so none needs configuration. */
@@ -1019,6 +1022,8 @@ function loadLine(view) {
 * Icons (Apache 2.0), the set Home Assistant uses.
 */
 var ICONS = {
+	minus: "M19,13H5V11H19V13Z",
+	plus: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
 	water: "M12,20A6,6 0 0,1 6,14C6,10 12,3.25 12,3.25C12,3.25 18,10 18,14A6,6 0 0,1 12,20Z",
 	radiator: "M7.95,3L6.53,5.19L7.95,7.4H7.94L5.95,10.5L4.22,9.6L5.64,7.39L4.22,5.19L6.22,2.09L7.95,3M13.95,2.89L12.53,5.1L13.95,7.3L13.94,7.31L11.95,10.4L10.22,9.5L11.64,7.3L10.22,5.1L12.22,2L13.95,2.89M20,2.89L18.56,5.1L20,7.3V7.31L18,10.4L16.25,9.5L17.67,7.3L16.25,5.1L18.25,2L20,2.89M2,22V14A2,2 0 0,1 4,12H20A2,2 0 0,1 22,14V22H20V20H4V22H2M6,14A1,1 0 0,0 5,15V17A1,1 0 0,0 6,18A1,1 0 0,0 7,17V15A1,1 0 0,0 6,14M10,14A1,1 0 0,0 9,15V17A1,1 0 0,0 10,18A1,1 0 0,0 11,17V15A1,1 0 0,0 10,14M14,14A1,1 0 0,0 13,15V17A1,1 0 0,0 14,18A1,1 0 0,0 15,17V15A1,1 0 0,0 14,14M18,14A1,1 0 0,0 17,15V17A1,1 0 0,0 18,18A1,1 0 0,0 19,17V15A1,1 0 0,0 18,14Z",
 	"radiator-off": "M3.28,2L2,3.27L4.77,6.04L5.64,7.39L4.22,9.6L5.95,10.5L7.23,8.5L10.73,12H4A2,2 0 0,0 2,14V22H4V20H18.73L20,21.27V22H22V20.73L22,20.72V20.72L3.28,2M7,17A1,1 0 0,1 6,18A1,1 0 0,1 5,17V15A1,1 0 0,1 6,14A1,1 0 0,1 7,15V17M11,17A1,1 0 0,1 10,18A1,1 0 0,1 9,17V15A1,1 0 0,1 10,14A1,1 0 0,1 11,15V17M15,17A1,1 0 0,1 14,18A1,1 0 0,1 13,17V15C13,14.79 13.08,14.61 13.18,14.45L15,16.27V17M16.25,9.5L17.67,7.3L16.25,5.1L18.25,2L20,2.89L18.56,5.1L20,7.3V7.31L18,10.4L16.25,9.5M22,14V18.18L19,15.18V15A1,1 0 0,0 18,14C17.95,14 17.9,14 17.85,14.03L15.82,12H20C21.11,12 22,12.9 22,14Z",
@@ -1324,9 +1329,15 @@ var HeatingControllerBoiler = class extends HeatingCard {
 * It renders from the entity states only. Anything the entities do not carry is left out; the card
 * never guesses and never throws because something is missing.
 */
+/** At most this much extra padding above and below each room, in px. */
+var MAX_ROOM_EXTRA = 8;
+/** A stepper sends its target this long after the last press, as Mushroom's climate card does. */
+var STEPPER_DELAY_MS = 2e3;
 var HeatingControllerCard = class extends HeatingCard {
 	constructor(..._args) {
 		super(..._args);
+		this._roomExtra = 0;
+		this._pending = /* @__PURE__ */ new Map();
 		this._togglePause = () => {
 			const view = this._view;
 			if (view?.entities.pause === void 0) return;
@@ -1512,7 +1523,8 @@ var HeatingControllerCard = class extends HeatingCard {
         align-items: center;
         gap: 10px;
         min-width: 0;
-        padding: 3px 0;
+        /* --room-extra: the rest of the last grid row, spread over the rooms (see updated()). */
+        padding: calc(3px + var(--room-extra, 0px)) 0;
       }
 
       .room + .room {
@@ -1551,6 +1563,66 @@ var HeatingControllerCard = class extends HeatingCard {
 
       .room-valve.open {
         color: rgb(var(--rgb-orange-color, 255, 152, 0));
+      }
+
+      .room-open {
+        cursor: pointer;
+      }
+
+      .room-open:focus-visible {
+        outline: 2px solid rgb(var(--rgb-primary-color, 3, 169, 244));
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+
+      /* Mushroom's climate stepper, at 30 instead of 42 px, so it fits a room line. */
+      .stepper {
+        flex: none;
+        display: flex;
+        align-items: center;
+        height: 30px;
+        border-radius: 10px;
+        background: var(--secondary-background-color);
+      }
+
+      .stepper button {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        color: var(--primary-text-color);
+        cursor: pointer;
+      }
+
+      .stepper button:disabled {
+        opacity: 0.38;
+        cursor: default;
+      }
+
+      .stepper button:not(:disabled):hover {
+        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.12);
+      }
+
+      .stepper svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+
+      .stepper-value {
+        min-width: 34px;
+        text-align: center;
+        font-size: 0.84rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stepper.pending .stepper-value {
+        color: rgb(var(--rgb-primary-color, 3, 169, 244));
       }
 
       .room-sub {
@@ -1724,6 +1796,18 @@ var HeatingControllerCard = class extends HeatingCard {
 	getCardSize() {
 		return 4 + (this._view?.rooms.length ?? 0);
 	}
+	/** The controller, as on every card, and the room controls, which only this card has. */
+	static getConfigForm() {
+		const base = HeatingCard.getConfigForm();
+		return {
+			schema: [...base.schema, {
+				name: "room_controls",
+				selector: { boolean: {} }
+			}],
+			computeLabel: (schema) => schema.name === "room_controls" ? "Room controls" : base.computeLabel(schema),
+			computeHelper: (schema) => schema.name === "room_controls" ? "A − / + stepper on every room that sets its thermostat's target." : base.computeHelper(schema)
+		};
+	}
 	getGridOptions() {
 		return {
 			columns: 6,
@@ -1751,8 +1835,16 @@ var HeatingControllerCard = class extends HeatingCard {
 				style.borderTopWidth,
 				style.borderBottomWidth
 			].reduce((sum, value) => sum + (Number.parseFloat(value) || 0), 0);
-			const rows = rowsFor(content.getBoundingClientRect().height + frame);
-			card.style.minHeight = `${rows * 64 - 8}px`;
+			const rooms = content.querySelectorAll(".room").length;
+			const natural = content.getBoundingClientRect().height - 2 * rooms * this._roomExtra;
+			const height = rowsFor(natural + frame) * 64 - 8;
+			const slack = height - natural - frame;
+			const extra = rooms === 0 ? 0 : Math.min(MAX_ROOM_EXTRA, Math.floor(slack / rooms) / 2);
+			if (extra !== this._roomExtra) {
+				this._roomExtra = extra;
+				card.style.setProperty("--room-extra", `${extra}px`);
+			}
+			card.style.minHeight = `${height}px`;
 		});
 		this._resize.observe(content);
 	}
@@ -1761,6 +1853,11 @@ var HeatingControllerCard = class extends HeatingCard {
 		this._resize?.disconnect();
 		this._resize = void 0;
 		this._observed = void 0;
+		for (const [entityId, { value, timer }] of this._pending) {
+			clearTimeout(timer);
+			this.hass.callService("climate", "set_temperature", { temperature: value }, { entity_id: entityId });
+		}
+		this._pending.clear();
 	}
 	render() {
 		if (this.hass === void 0) return A;
@@ -1863,15 +1960,37 @@ var HeatingControllerCard = class extends HeatingCard {
 			color: "grey"
 		};
 		const simple = room.status === "window_open" || room.status === "thermostat_off";
-		const temps = this._temperatures(room, simple);
+		const stepper = this.config?.room_controls === true ? this._stepper(room) : A;
+		const temps = this._temperatures(room, simple || stepper !== A);
 		const errorK = !simple && room.errorK !== void 0 && room.errorK > 0 && (room.status === "served" || room.status === "waiting_for_valve" || room.status === "blocked") ? `${formatNumber(room.errorK)} K` : "";
 		const valve = this._valve(room);
 		const details = [temps, errorK].filter((part) => part !== "").join(" · ");
+		const open = room.thermostat === void 0 ? void 0 : this._opener(room.thermostat);
 		return b`<div class="room">
-      ${shape(status.icon, status.color, true)}
+      ${open === void 0 ? shape(status.icon, status.color, true) : b`<span
+              class="room-open"
+              role="button"
+              tabindex="-1"
+              title="Open ${room.name}"
+              @click=${open}
+              >${shape(status.icon, status.color, true)}</span
+            >`}
       <div class="room-body">
         <div class="room-line">
-          <span class="room-name">${room.name}</span>
+          ${open === void 0 ? b`<span class="room-name">${room.name}</span>` : b`<span
+                  class="room-name room-open"
+                  role="button"
+                  tabindex="0"
+                  title="Open ${room.name}"
+                  @click=${open}
+                  @keydown=${(event) => {
+			if (event.key === "Enter" || event.key === " ") {
+				event.preventDefault();
+				open();
+			}
+		}}
+                  >${room.name}</span
+                >`}
           ${valve === "" ? A : b`<span class="room-valve ${this._valveOpen(room) ? "open" : ""}">${valve}</span>`}
         </div>
         <div class="room-sub">
@@ -1884,7 +2003,68 @@ var HeatingControllerCard = class extends HeatingCard {
           ${room.share === void 0 || room.share === 0 ? A : b`<span class="room-share">${formatNumber(room.share)} m²·K</span>`}
         </div>
       </div>
+      ${stepper}
     </div>`;
+	}
+	/** Opens Home Assistant's own dialog of the thermostat, as a tap on any entity card does. */
+	_opener(entityId) {
+		return () => {
+			this.dispatchEvent(new CustomEvent("hass-more-info", {
+				detail: { entityId },
+				bubbles: true,
+				composed: true
+			}));
+		};
+	}
+	_stepper(room) {
+		const entityId = room.thermostat;
+		const climate = entityId === void 0 ? void 0 : this.hass.states[entityId];
+		const current = climate?.attributes["temperature"];
+		if (entityId === void 0 || climate === void 0 || typeof current !== "number") return A;
+		const numberOr = (value, fallback) => typeof value === "number" && Number.isFinite(value) ? value : fallback;
+		const step = numberOr(climate.attributes["target_temp_step"], .5);
+		const min = numberOr(climate.attributes["min_temp"], 5);
+		const max = numberOr(climate.attributes["max_temp"], 30);
+		const pending = this._pending.get(entityId);
+		const value = pending?.value ?? current;
+		const disabled = climate.state === "unavailable" || climate.state === "off";
+		const change = (direction) => {
+			const from = this._pending.get(entityId)?.value ?? current;
+			const next = Math.min(max, Math.max(min, Math.round((from + direction * step) / step) * step));
+			this._setPending(entityId, next);
+		};
+		return b`<div class="stepper ${pending === void 0 ? "" : "pending"}">
+      <button
+        type="button"
+        aria-label="Lower ${room.name}"
+        ?disabled=${disabled || value <= min}
+        @click=${() => change(-1)}
+      >
+        ${icon("minus")}
+      </button>
+      <span class="stepper-value">${formatNumber(value, step < 1 ? 1 : 0)}</span>
+      <button
+        type="button"
+        aria-label="Raise ${room.name}"
+        ?disabled=${disabled || value >= max}
+        @click=${() => change(1)}
+      >
+        ${icon("plus")}
+      </button>
+    </div>`;
+	}
+	_setPending(entityId, value) {
+		const previous = this._pending.get(entityId);
+		if (previous !== void 0) clearTimeout(previous.timer);
+		const timer = setTimeout(() => {
+			this._pending.delete(entityId);
+			this.hass.callService("climate", "set_temperature", { temperature: value }, { entity_id: entityId }).finally(() => this.requestUpdate());
+		}, STEPPER_DELAY_MS);
+		this._pending.set(entityId, {
+			value,
+			timer
+		});
+		this.requestUpdate();
 	}
 	_temperatures(room, simple) {
 		if (room.current === void 0) return "";

@@ -210,7 +210,15 @@
           ...(room.target == null ? {} : { target_temperature: room.target }),
           ...(room.valve == null ? {} : { valve_position: room.valve }),
           ...(room.humidity == null ? {} : { current_humidity: room.humidity }),
+          thermostat: `climate.${id}`,
         });
+        if (room.target != null) {
+          states[`climate.${id}`] = {
+            entity_id: `climate.${id}`,
+            state: 'heat',
+            attributes: { temperature: room.target, target_temp_step: 0.5, min_temp: 5, max_temp: 30 },
+          };
+        }
         add(id, 'sensor:room_load', room.share ?? 0);
         if (room.error != null) add(id, 'sensor:room_error', room.error);
         add(id, 'binary_sensor:valve_open', room.valve > 0 || room.open ? 'on' : 'off');
@@ -412,7 +420,8 @@
     }
 
     const card = document.createElement(tag);
-    card.setConfig({});
+    // ?controls=1 shows the room steppers of the full card.
+    card.setConfig(params.get('controls') === '1' ? { room_controls: true } : {});
     card.hass = makeHass(scenario);
     host.append(card);
   }

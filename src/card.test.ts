@@ -125,4 +125,100 @@ describe('HeatingControllerCard', () => {
     expect(humidity?.length).toBe(1);
     expect(humidity?.[0]?.textContent?.trim()).toBe('49 %');
   });
+
+  describe('rooms with a thermostat', () => {
+    const spec = {
+      rooms: [
+        {
+          id: 'bedroom',
+          name: 'Bedroom',
+          status: 'satisfied',
+          current: 20.2,
+          target: 20,
+          thermostat: 'climate.bedroom',
+        },
+      ],
+    };
+
+    function withThermostat(card: HeatingControllerCard, calls = vi.fn()): typeof calls {
+      calls.mockImplementation(() => Promise.resolve(undefined));
+      card.hass = {
+        ...card.hass,
+        callService: calls,
+        states: {
+          ...card.hass.states,
+          'climate.bedroom': {
+            entity_id: 'climate.bedroom',
+            state: 'heat',
+            attributes: { temperature: 20, target_temp_step: 0.5, min_temp: 5, max_temp: 30 },
+          },
+        },
+      };
+      return calls;
+    }
+
+    it('opens the thermostat from its name', async () => {
+      const card = mount(spec);
+      withThermostat(card);
+      await card.updateComplete;
+      const opened = vi.fn();
+      card.addEventListener('hass-more-info', opened);
+
+      card.shadowRoot?.querySelector<HTMLElement>('.room-name.room-open')?.click();
+
+      expect(opened).toHaveBeenCalledOnce();
+      expect((opened.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
+        entityId: 'climate.bedroom',
+      });
+    });
+
+    it('has no stepper unless the card asks for one', async () => {
+      const card = mount(spec);
+      withThermostat(card);
+      await card.updateComplete;
+
+      expect(card.shadowRoot?.querySelector('.stepper')).toBeNull();
+      expect(card.shadowRoot?.textContent).toContain('20.2 → 20.0 °C');
+    });
+
+    it('steps the target and sends it once the presses stop', async () => {
+      vi.useFakeTimers();
+      try {
+        const card = mount(spec);
+        card.setConfig({ room_controls: true });
+        const calls = withThermostat(card);
+        await card.updateComplete;
+
+        const plus = card.shadowRoot?.querySelector<HTMLButtonElement>(
+          'button[aria-label="Raise Bedroom"]',
+        );
+        plus?.click();
+        plus?.click();
+        await card.updateComplete;
+
+        expect(card.shadowRoot?.querySelector('.stepper-value')?.textContent).toBe('21.0');
+        expect(card.shadowRoot?.textContent).not.toContain('→');
+        expect(calls).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(2000);
+
+        expect(calls).toHaveBeenCalledOnce();
+        expect(calls).toHaveBeenCalledWith(
+          'climate',
+          'set_temperature',
+          { temperature: 21 },
+          { entity_id: 'climate.bedroom' },
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  it('rejects room_controls that is not a boolean', () => {
+    const card = document.createElement(TAG) as HeatingControllerCard;
+    expect(() => card.setConfig({ room_controls: 'yes' as unknown as boolean })).toThrow(
+      'room_controls',
+    );
+  });
 });

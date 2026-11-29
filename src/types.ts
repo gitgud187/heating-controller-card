@@ -52,4 +52,6 @@ export interface HeatingControllerCardConfig {
   type?: string;
   /** Device id of the controller; only needed when the house has more than one. */
   controller?: string;
+  /** Show a target stepper on every room (full card only). Off by default. */
+  room_controls?: boolean;
 }
