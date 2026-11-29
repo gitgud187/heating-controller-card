@@ -1648,8 +1648,10 @@ var HeatingControllerCard = class extends HeatingCard {
         font-variant-numeric: tabular-nums;
       }
 
+      /* Always at the right edge, under the valve, whatever the line holds before it. */
       .room-humidity {
         flex: none;
+        margin-left: auto;
         display: inline-flex;
         align-items: center;
         gap: 2px;
@@ -1661,12 +1663,6 @@ var HeatingControllerCard = class extends HeatingCard {
         height: 11px;
         fill: currentColor;
         opacity: 0.7;
-      }
-
-      .room-share {
-        flex: none;
-        font-size: 0.7rem;
-        font-variant-numeric: tabular-nums;
       }
 
       .room-tag {
@@ -1964,7 +1960,11 @@ var HeatingControllerCard = class extends HeatingCard {
 		const temps = this._temperatures(room, simple || stepper !== A);
 		const errorK = !simple && room.errorK !== void 0 && room.errorK > 0 && (room.status === "served" || room.status === "waiting_for_valve" || room.status === "blocked") ? `${formatNumber(room.errorK)} K` : "";
 		const valve = this._valve(room);
-		const details = [temps, errorK].filter((part) => part !== "").join(" · ");
+		const details = [
+			temps,
+			errorK,
+			room.share === void 0 || room.share === 0 ? "" : `${formatNumber(room.share)} m²·K`
+		].filter((part) => part !== "").join(" · ");
 		const open = room.thermostat === void 0 ? void 0 : this._opener(room.thermostat);
 		return b`<div class="room">
       ${open === void 0 ? shape(status.icon, status.color, true) : b`<span
@@ -1996,11 +1996,10 @@ var HeatingControllerCard = class extends HeatingCard {
         <div class="room-sub">
           <span class="room-status" style="--c: ${color(status.color)}">${room.label}</span>
           ${details === "" ? A : b`<span class="room-temps">${details}</span>`}
+          ${room.overheating ? b`<span class="room-tag">Overheating</span>` : A}
           ${room.humidity === void 0 ? A : b`<span class="room-humidity" title="Humidity"
                   >${icon("water")}${formatNumber(room.humidity, 0)} %</span
                 >`}
-          ${room.overheating ? b`<span class="room-tag">Overheating</span>` : A}
-          ${room.share === void 0 || room.share === 0 ? A : b`<span class="room-share">${formatNumber(room.share)} m²·K</span>`}
         </div>
       </div>
       ${stepper}

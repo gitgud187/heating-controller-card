@@ -324,8 +324,10 @@ export class HeatingControllerCard extends HeatingCard {
         font-variant-numeric: tabular-nums;
       }
 
+      /* Always at the right edge, under the valve, whatever the line holds before it. */
       .room-humidity {
         flex: none;
+        margin-left: auto;
         display: inline-flex;
         align-items: center;
         gap: 2px;
@@ -337,12 +339,6 @@ export class HeatingControllerCard extends HeatingCard {
         height: 11px;
         fill: currentColor;
         opacity: 0.7;
-      }
-
-      .room-share {
-        flex: none;
-        font-size: 0.7rem;
-        font-variant-numeric: tabular-nums;
       }
 
       .room-tag {
@@ -715,7 +711,11 @@ export class HeatingControllerCard extends HeatingCard {
         ? `${formatNumber(room.errorK)} K`
         : '';
     const valve = this._valve(room);
-    const details = [temps, errorK].filter((part) => part !== '').join(' · ');
+    // The load share joins the details on the left, so the right edge stays the same in every
+    // room: valve on the first line, humidity on the second.
+    const share =
+      room.share === undefined || room.share === 0 ? '' : `${formatNumber(room.share)} m²·K`;
+    const details = [temps, errorK, share].filter((part) => part !== '').join(' · ');
 
     const open = room.thermostat === undefined ? undefined : this._opener(room.thermostat);
     return html`<div class="room">
@@ -756,18 +756,13 @@ export class HeatingControllerCard extends HeatingCard {
         <div class="room-sub">
           <span class="room-status" style="--c: ${color(status.color)}">${room.label}</span>
           ${details === '' ? nothing : html`<span class="room-temps">${details}</span>`}
+          ${room.overheating ? html`<span class="room-tag">Overheating</span>` : nothing}
           ${
             room.humidity === undefined
               ? nothing
               : html`<span class="room-humidity" title="Humidity"
                   >${icon('water')}${formatNumber(room.humidity, 0)} %</span
                 >`
-          }
-          ${room.overheating ? html`<span class="room-tag">Overheating</span>` : nothing}
-          ${
-            room.share === undefined || room.share === 0
-              ? nothing
-              : html`<span class="room-share">${formatNumber(room.share)} m²·K</span>`
           }
         </div>
       </div>
