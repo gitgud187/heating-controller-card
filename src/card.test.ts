@@ -157,19 +157,104 @@ describe('HeatingControllerCard', () => {
       return calls;
     }
 
-    it('opens the thermostat from its name', async () => {
+    it('runs the room tap action on the thermostat, more-info by default', async () => {
       const card = mount(spec);
       withThermostat(card);
       await card.updateComplete;
-      const opened = vi.fn();
-      card.addEventListener('hass-more-info', opened);
+      const actions = vi.fn();
+      card.addEventListener('hass-action', actions);
 
-      card.shadowRoot?.querySelector<HTMLElement>('.room-name.room-open')?.click();
+      card.shadowRoot?.querySelector<HTMLElement>('.room-line .actionable')?.click();
 
-      expect(opened).toHaveBeenCalledOnce();
-      expect((opened.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
-        entityId: 'climate.bedroom',
+      expect(actions).toHaveBeenCalledOnce();
+      const detail = (actions.mock.calls[0]?.[0] as CustomEvent).detail as {
+        config: Record<string, unknown>;
+        action: string;
+      };
+      expect(detail.action).toBe('tap');
+      expect(detail.config).toMatchObject({
+        entity: 'climate.bedroom',
+        tap_action: { action: 'more-info' },
+        hold_action: { action: 'more-info' },
+        double_tap_action: { action: 'none' },
       });
+    });
+
+    it('waits for a second tap only when a double tap action is set', async () => {
+      vi.useFakeTimers();
+      try {
+        const card = mount(spec);
+        card.setConfig({ room_double_tap_action: { action: 'toggle' } });
+        withThermostat(card);
+        await card.updateComplete;
+        const actions = vi.fn();
+        card.addEventListener('hass-action', actions);
+        const name = card.shadowRoot?.querySelector<HTMLElement>('.room-line .actionable');
+
+        name?.click();
+        expect(actions).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(250);
+        expect((actions.mock.calls[0]?.[0] as CustomEvent).detail).toMatchObject({ action: 'tap' });
+
+        name?.click();
+        name?.click();
+        expect((actions.mock.calls[1]?.[0] as CustomEvent).detail).toMatchObject({
+          action: 'double_tap',
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('runs the hold action after a long press', async () => {
+      vi.useFakeTimers();
+      try {
+        const card = mount(spec);
+        card.setConfig({ room_hold_action: { action: 'navigate', navigation_path: '/heat' } });
+        withThermostat(card);
+        await card.updateComplete;
+        const actions = vi.fn();
+        card.addEventListener('hass-action', actions);
+        const name = card.shadowRoot?.querySelector<HTMLElement>('.room-line .actionable');
+
+        name?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 5, clientY: 5 }));
+        vi.advanceTimersByTime(500);
+        name?.click();
+
+        const detail = (actions.mock.calls[0]?.[0] as CustomEvent).detail as {
+          config: Record<string, unknown>;
+          action: string;
+        };
+        expect(detail.action).toBe('hold');
+        expect(detail.config['hold_action']).toEqual({
+          action: 'navigate',
+          navigation_path: '/heat',
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('leaves a room without actions when every action is none', async () => {
+      const card = mount(spec);
+      card.setConfig({
+        room_tap_action: { action: 'none' },
+        room_hold_action: { action: 'none' },
+      });
+      withThermostat(card);
+      await card.updateComplete;
+
+      expect(card.shadowRoot?.querySelector('.room .actionable')).toBeNull();
+    });
+
+    it('greys the stepper out while the thermostat has no target', async () => {
+      const card = mount(spec);
+      card.setConfig({ room_controls: true });
+      await card.updateComplete;
+
+      const stepper = card.shadowRoot?.querySelector('.stepper');
+      expect(stepper?.getAttribute('aria-disabled')).toBe('true');
+      expect(stepper?.querySelectorAll('button:disabled').length).toBe(2);
     });
 
     it('has no stepper unless the card asks for one', async () => {
@@ -220,5 +305,35 @@ describe('HeatingControllerCard', () => {
     expect(() => card.setConfig({ room_controls: 'yes' as unknown as boolean })).toThrow(
       'room_controls',
     );
+  });
+
+  it('runs the boiler actions from its head', async () => {
+    const card = mount();
+    await card.updateComplete;
+    const actions = vi.fn();
+    card.addEventListener('hass-action', actions);
+
+    card.shadowRoot?.querySelector<HTMLElement>('.head')?.click();
+
+    expect((actions.mock.calls[0]?.[0] as CustomEvent).detail).toMatchObject({
+      action: 'tap',
+      config: { entity: entityId('controller', 'sensor:boiler') },
+    });
+  });
+
+  it('rejects an action that is not one', () => {
+    const card = document.createElement(TAG) as HeatingControllerCard;
+    expect(() =>
+      card.setConfig({ tap_action: 'more-info' as unknown as { action: string } }),
+    ).toThrow('tap_action');
+  });
+
+  it('only fills whole rows in the sections grid', async () => {
+    const card = mount();
+    await card.updateComplete;
+    expect(card.hasAttribute('layout')).toBe(false);
+    card.layout = 'grid';
+    await card.updateComplete;
+    expect(card.getAttribute('layout')).toBe('grid');
   });
 });

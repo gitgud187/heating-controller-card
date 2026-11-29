@@ -7,10 +7,11 @@
  */
 
 import { css, html, nothing } from 'lit';
-import type { TemplateResult } from 'lit';
+import type { PropertyValues, TemplateResult } from 'lit';
 
-import { HeatingCard, rowsFor } from './base-card';
+import { configForm, HeatingCard, rowsFor } from './base-card';
 import type { GridOptions } from './base-card';
+import { actionsSchema, boilerActions, roomActions } from './actions';
 import { baseStyles } from './base-styles';
 import { loadLine } from './summary';
 import { formatMinutes, formatNumber } from './format';
@@ -25,11 +26,6 @@ const MAX_ROOM_EXTRA = 8;
 const STEPPER_DELAY_MS = 2000;
 
 export class HeatingControllerCard extends HeatingCard {
-  static override properties = {
-    hass: { attribute: false },
-    config: { attribute: false },
-  };
-
   static override styles = [
     baseStyles,
     css`
@@ -76,15 +72,6 @@ export class HeatingControllerCard extends HeatingCard {
         margin-top: 3px;
         font-size: 0.84rem;
         line-height: 1.3;
-      }
-
-      .reason-code {
-        margin-top: 4px;
-        color: var(--secondary-text-color);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.58rem;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
       }
 
       .section {
@@ -241,14 +228,11 @@ export class HeatingControllerCard extends HeatingCard {
         color: rgb(var(--rgb-orange-color, 255, 152, 0));
       }
 
-      .room-open {
-        cursor: pointer;
-      }
-
-      .room-open:focus-visible {
-        outline: 2px solid rgb(var(--rgb-primary-color, 3, 169, 244));
-        outline-offset: 2px;
-        border-radius: 4px;
+      /* The name stays truncated inside its actionable wrapper. */
+      .room-line > .actionable {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
       }
 
       /* Mushroom's climate stepper, at 30 instead of 42 px, so it fits a room line. */
@@ -257,7 +241,7 @@ export class HeatingControllerCard extends HeatingCard {
         display: flex;
         align-items: center;
         height: 30px;
-        border-radius: 10px;
+        border-radius: var(--mush-control-border-radius, 12px);
         background: var(--secondary-background-color);
       }
 
@@ -268,7 +252,7 @@ export class HeatingControllerCard extends HeatingCard {
         height: 30px;
         padding: 0;
         border: 0;
-        border-radius: 10px;
+        border-radius: var(--mush-control-border-radius, 12px);
         background: none;
         color: var(--primary-text-color);
         cursor: pointer;
@@ -361,7 +345,7 @@ export class HeatingControllerCard extends HeatingCard {
 
         .room {
           padding: 8px;
-          border-radius: 10px;
+          border-radius: var(--mush-control-border-radius, 12px);
           background: var(--secondary-background-color);
         }
 
@@ -381,7 +365,7 @@ export class HeatingControllerCard extends HeatingCard {
         align-items: center;
         gap: 10px;
         padding: 8px 10px;
-        border-radius: 10px;
+        border-radius: var(--mush-control-border-radius, 12px);
         background: rgba(var(--c), 0.09);
       }
 
@@ -410,7 +394,7 @@ export class HeatingControllerCard extends HeatingCard {
         height: 32px;
         padding: 0 12px;
         border: 0;
-        border-radius: 10px;
+        border-radius: var(--mush-control-border-radius, 12px);
         background: var(--secondary-background-color);
         color: var(--primary-text-color);
         font: 500 0.84rem/1 inherit;
@@ -470,22 +454,13 @@ export class HeatingControllerCard extends HeatingCard {
     return 4 + (this._view?.rooms.length ?? 0);
   }
 
-  /** The controller, as on every card, and the room controls, which only this card has. */
+  /** The controller, the room controls, and what a tap on the boiler and on a room does. */
   public static override getConfigForm(): Record<string, unknown> {
-    const base = HeatingCard.getConfigForm() as {
-      schema: unknown[];
-      computeLabel: (schema: { name?: string }) => string | undefined;
-      computeHelper: (schema: { name?: string }) => string | undefined;
-    };
-    return {
-      schema: [...base.schema, { name: 'room_controls', selector: { boolean: {} } }],
-      computeLabel: (schema: { name?: string }): string | undefined =>
-        schema.name === 'room_controls' ? 'Room controls' : base.computeLabel(schema),
-      computeHelper: (schema: { name?: string }): string | undefined =>
-        schema.name === 'room_controls'
-          ? "A − / + stepper on every room that sets its thermostat's target."
-          : base.computeHelper(schema),
-    };
+    return configForm([
+      { name: 'room_controls', selector: { boolean: {} } },
+      actionsSchema('Interactions', ''),
+      actionsSchema('Room interactions', 'room_'),
+    ]);
   }
 
   public getGridOptions(): GridOptions {
@@ -501,7 +476,11 @@ export class HeatingControllerCard extends HeatingCard {
    * Round the card's height up to whole rows of the sections grid (56 px rows, 8 px gaps), so its
    * edge lines up with the cards next to it however many rooms and problems it shows.
    */
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('layout')) {
+      // Measure again: the observer only fires on a size change.
+      this._observed = undefined;
+    }
     const card = this.shadowRoot?.querySelector<HTMLElement>('ha-card');
     const content = card?.querySelector<HTMLElement>('.content');
     if (card === null || card === undefined || content === null || content === undefined) {
@@ -513,6 +492,14 @@ export class HeatingControllerCard extends HeatingCard {
     this._observed = content;
     this._resize?.disconnect();
     this._resize = new ResizeObserver(() => {
+      // Whole rows only mean something in the sections grid; elsewhere the height follows the
+      // content, as it does for Mushroom's cards.
+      if (this.layout !== 'grid') {
+        card.style.removeProperty('min-height');
+        card.style.removeProperty('--room-extra');
+        this._roomExtra = 0;
+        return;
+      }
       const style = getComputedStyle(card);
       // Padding and border count too: ha-card is border-box.
       const frame = [
@@ -586,7 +573,20 @@ export class HeatingControllerCard extends HeatingCard {
     const reason = boiler.reason;
     const tone = reason === undefined ? 'grey' : (REASON_COLORS[reason.code] ?? 'grey');
 
-    return html`<div class="head">
+    const gesture = this.gesture('boiler', view.entities.boiler, boilerActions(this.config ?? {}));
+    const actionable = view.entities.boiler !== undefined && gesture.interactive;
+    return html`<div
+      class="head ${actionable ? 'actionable' : ''}"
+      role=${actionable ? 'button' : nothing}
+      tabindex=${actionable ? 0 : nothing}
+      @pointerdown=${actionable ? gesture.down : nothing}
+      @pointermove=${actionable ? gesture.move : nothing}
+      @pointercancel=${actionable ? gesture.cancel : nothing}
+      @pointerleave=${actionable ? gesture.cancel : nothing}
+      @click=${actionable ? gesture.click : nothing}
+      @keydown=${actionable ? gesture.key : nothing}
+      @contextmenu=${actionable ? gesture.menu : nothing}
+    >
       ${shape(state?.icon ?? 'radiator-off', state?.color ?? 'grey')}
       <div class="head-main">
         <div class="title">${view.title}</div>
@@ -608,7 +608,6 @@ export class HeatingControllerCard extends HeatingCard {
                 >${icon(state?.icon ?? 'radiator-off')}${boiler.label}</span
               >`
         }
-        ${reason === undefined ? nothing : html`<span class="reason-code">${reason.code}</span>`}
       </div>
     </div>`;
   }
@@ -717,40 +716,35 @@ export class HeatingControllerCard extends HeatingCard {
       room.share === undefined || room.share === 0 ? '' : `${formatNumber(room.share)} m²·K`;
     const details = [temps, errorK, share].filter((part) => part !== '').join(' · ');
 
-    const open = room.thermostat === undefined ? undefined : this._opener(room.thermostat);
+    // The icon and the name run the room actions on its thermostat, as a Mushroom card's icon
+    // and name do; the stepper beside them keeps its own presses.
+    const gesture =
+      room.thermostat === undefined
+        ? undefined
+        : this.gesture(`room:${room.id}`, room.thermostat, roomActions(this.config ?? {}));
+    const actionable = gesture?.interactive === true ? gesture : undefined;
+    const bind = (content: unknown, focusable: boolean): TemplateResult =>
+      actionable === undefined
+        ? html`${content}`
+        : html`<span
+            class="actionable"
+            role="button"
+            tabindex=${focusable ? 0 : -1}
+            title=${room.name}
+            @pointerdown=${actionable.down}
+            @pointermove=${actionable.move}
+            @pointercancel=${actionable.cancel}
+            @pointerleave=${actionable.cancel}
+            @click=${actionable.click}
+            @keydown=${actionable.key}
+            @contextmenu=${actionable.menu}
+            >${content}</span
+          >`;
     return html`<div class="room">
-      ${
-        open === undefined
-          ? shape(status.icon, status.color, true)
-          : html`<span
-              class="room-open"
-              role="button"
-              tabindex="-1"
-              title="Open ${room.name}"
-              @click=${open}
-              >${shape(status.icon, status.color, true)}</span
-            >`
-      }
+      ${bind(shape(status.icon, status.color, true), false)}
       <div class="room-body">
         <div class="room-line">
-          ${
-            open === undefined
-              ? html`<span class="room-name">${room.name}</span>`
-              : html`<span
-                  class="room-name room-open"
-                  role="button"
-                  tabindex="0"
-                  title="Open ${room.name}"
-                  @click=${open}
-                  @keydown=${(event: KeyboardEvent): void => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      open();
-                    }
-                  }}
-                  >${room.name}</span
-                >`
-          }
+          ${bind(html`<span class="room-name">${room.name}</span>`, true)}
           ${valve === '' ? nothing : html`<span class="room-valve ${this._valveOpen(room) ? 'open' : ''}">${valve}</span>`}
         </div>
         <div class="room-sub">
@@ -770,15 +764,6 @@ export class HeatingControllerCard extends HeatingCard {
     </div>`;
   }
 
-  /** Opens Home Assistant's own dialog of the thermostat, as a tap on any entity card does. */
-  private _opener(entityId: string): () => void {
-    return (): void => {
-      this.dispatchEvent(
-        new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true }),
-      );
-    };
-  }
-
   /**
    * Targets a stepper has shown but not yet sent, by thermostat. As in Mushroom's climate card a
    * press changes the number at once and the service is called once the presses stop, so five
@@ -790,8 +775,16 @@ export class HeatingControllerCard extends HeatingCard {
     const entityId = room.thermostat;
     const climate = entityId === undefined ? undefined : this.hass.states[entityId];
     const current = climate?.attributes['temperature'];
-    if (entityId === undefined || climate === undefined || typeof current !== 'number') {
+    if (entityId === undefined) {
       return nothing;
+    }
+    if (climate === undefined || typeof current !== 'number') {
+      // Greyed out rather than gone, so the valve and humidity keep their place.
+      return html`<div class="stepper" aria-disabled="true">
+        <button type="button" aria-label="Lower ${room.name}" disabled>${icon('minus')}</button>
+        <span class="stepper-value">–</span>
+        <button type="button" aria-label="Raise ${room.name}" disabled>${icon('plus')}</button>
+      </div>`;
     }
     const numberOr = (value: unknown, fallback: number): number =>
       typeof value === 'number' && Number.isFinite(value) ? value : fallback;

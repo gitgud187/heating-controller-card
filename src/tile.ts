@@ -8,6 +8,7 @@
 import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 
+import { boilerActions } from './actions';
 import { HeatingCard } from './base-card';
 import type { GridOptions } from './base-card';
 import { baseStyles } from './base-styles';
@@ -20,9 +21,14 @@ export class HeatingControllerTile extends HeatingCard {
   static override styles = [
     baseStyles,
     css`
-      /* 7 px top and bottom: the 42 px icon then fits one 56 px row of the sections view. */
+      /* Mushroom's 36 px icon, 9 px above and below and the 1 px border fill one 56 px row. */
       ha-card {
-        padding: 7px 12px;
+        padding: 9px 12px;
+      }
+
+      .shape {
+        width: var(--mush-icon-size, 36px);
+        height: var(--mush-icon-size, 36px);
       }
 
       .head {
@@ -34,6 +40,8 @@ export class HeatingControllerTile extends HeatingCard {
       .main {
         flex: 1 1 auto;
         min-width: 0;
+        /* Two lines of text no taller than the icon. */
+        line-height: 1.25;
       }
 
       .title {
@@ -113,7 +121,21 @@ export class HeatingControllerTile extends HeatingCard {
             tone: 'red' as ColorName,
           };
 
-    return html`<ha-card>
+    // The whole card runs the boiler actions, as a Mushroom entity card does.
+    const g = this.gesture('boiler', view.entities.boiler, boilerActions(this.config ?? {}));
+    const a = view.entities.boiler !== undefined && g.interactive;
+    return html`<ha-card
+      class="${a ? 'actionable' : ''}"
+      role=${a ? 'button' : nothing}
+      tabindex=${a ? 0 : nothing}
+      @pointerdown=${a ? g.down : nothing}
+      @pointermove=${a ? g.move : nothing}
+      @pointercancel=${a ? g.cancel : nothing}
+      @pointerleave=${a ? g.cancel : nothing}
+      @click=${a ? g.click : nothing}
+      @keydown=${a ? g.key : nothing}
+      @contextmenu=${a ? g.menu : nothing}
+    >
       <div class="head">
         ${shape(state?.icon ?? 'radiator-off', state?.color ?? 'grey', true)}
         <div class="main">

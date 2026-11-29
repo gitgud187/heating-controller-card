@@ -423,6 +423,8 @@
     // ?controls=1 shows the room steppers of the full card.
     card.setConfig(params.get('controls') === '1' ? { room_controls: true } : {});
     card.hass = makeHass(scenario);
+    // As in the sections view, unless ?layout=masonry.
+    if (params.get('layout') !== 'masonry') card.layout = 'grid';
     host.append(card);
   }
 

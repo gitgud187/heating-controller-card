@@ -45,6 +45,32 @@ controller: 5f3c8b0e2b7a4c1e9d6a0b3c4d5e6f70
 
 The visual editor offers the same setting.
 
+### Room controls
+
+`room_controls: true` puts a − / + target stepper on every room of the full card, as in
+Mushroom's climate card: the number changes at once, and one `climate.set_temperature` goes to
+the room's thermostat 2 s after the last press.
+
+### Interactions
+
+Tap, hold and double tap run standard Lovelace actions, as on Mushroom's and Home Assistant's
+own cards (`more-info`, `navigate`, `perform-action`, `url`, `toggle`, `none`, …):
+
+| Option                                                          | Where                                                         | Entity                | Default                                     |
+| --------------------------------------------------------------- | ------------------------------------------------------------- | --------------------- | ------------------------------------------- |
+| `tap_action`, `hold_action`, `double_tap_action`                | the head of the full card; the whole tile and boiler card     | the boiler sensor     | tap and hold: `more-info`; double tap: none |
+| `room_tap_action`, `room_hold_action`, `room_double_tap_action` | a room's icon and name (full card); a room's row (rooms card) | the room's thermostat | tap and hold: `more-info`; double tap: none |
+
+```yaml
+type: custom:heating-controller-card
+room_controls: true
+room_hold_action:
+  action: navigate
+  navigation_path: /dashboard-heating/rooms
+```
+
+A tap waits 250 ms for a second one only while a double tap action is set.
+
 ## Small cards
 
 Two smaller cards show the same data when the full one is too much:

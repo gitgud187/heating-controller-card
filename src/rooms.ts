@@ -8,7 +8,8 @@
 import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 
-import { HeatingCard, rowsFor } from './base-card';
+import { actionsSchema, roomActions } from './actions';
+import { configForm, HeatingCard, rowsFor } from './base-card';
 import type { GridOptions } from './base-card';
 import { baseStyles } from './base-styles';
 import { formatNumber } from './format';
@@ -60,6 +61,11 @@ export class HeatingControllerRooms extends HeatingCard {
     `,
   ];
 
+  /** The controller and what a tap on a room does. */
+  public static override getConfigForm(): Record<string, unknown> {
+    return configForm([actionsSchema('Room interactions', 'room_')]);
+  }
+
   public getCardSize(): number {
     return Math.max(1, Math.ceil((this._view?.rooms.length ?? 0) / 2));
   }
@@ -107,7 +113,24 @@ export class HeatingControllerRooms extends HeatingCard {
       color: 'grey' as ColorName,
     };
     const value = valueOf(room);
-    return html`<div class="row">
+    // A row runs the room actions on its thermostat, as on the full card.
+    const g =
+      room.thermostat === undefined
+        ? undefined
+        : this.gesture(`room:${room.id}`, room.thermostat, roomActions(this.config ?? {}));
+    const a = g?.interactive === true;
+    return html`<div
+      class="row ${a ? 'actionable' : ''}"
+      role=${a ? 'button' : nothing}
+      tabindex=${a ? 0 : nothing}
+      @pointerdown=${a ? g?.down : nothing}
+      @pointermove=${a ? g?.move : nothing}
+      @pointercancel=${a ? g?.cancel : nothing}
+      @pointerleave=${a ? g?.cancel : nothing}
+      @click=${a ? g?.click : nothing}
+      @keydown=${a ? g?.key : nothing}
+      @contextmenu=${a ? g?.menu : nothing}
+    >
       <span class="dot" style="--c: ${color(status.color)}"></span>
       <span class="name">${room.name}</span>
       ${value === '' ? nothing : html`<span class="value">${value}</span>`}

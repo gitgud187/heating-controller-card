@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HeatingControllerRooms } from './rooms';
 import { makeHass } from './testing/fixtures';
@@ -103,5 +103,21 @@ describe('HeatingControllerRooms', () => {
     const none = mount({ rooms: [] });
     await none.updateComplete;
     expect(none.getGridOptions()).toMatchObject({ rows: 2 });
+  });
+
+  it('runs the room tap action on the thermostat from its row', async () => {
+    const card = mount({
+      rooms: [{ id: 'a', name: 'A', status: 'satisfied', thermostat: 'climate.a' }],
+    });
+    await card.updateComplete;
+    const actions = vi.fn();
+    card.addEventListener('hass-action', actions);
+
+    card.shadowRoot?.querySelector<HTMLElement>('.row')?.click();
+
+    expect((actions.mock.calls[0]?.[0] as CustomEvent).detail).toMatchObject({
+      action: 'tap',
+      config: { entity: 'climate.a' },
+    });
   });
 });

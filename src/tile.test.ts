@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { entityId, makeHass } from './testing/fixtures';
 import { HeatingControllerTile } from './tile';
@@ -78,5 +78,16 @@ describe('HeatingControllerTile', () => {
   it('tells the sections view it is one row high', () => {
     const card = mount();
     expect(card.getGridOptions()).toEqual({ columns: 6, rows: 1, min_columns: 3, min_rows: 1 });
+  });
+
+  it('runs the boiler tap action from anywhere on the card', async () => {
+    const card = mount();
+    await card.updateComplete;
+    const actions = vi.fn();
+    card.addEventListener('hass-action', actions);
+
+    card.shadowRoot?.querySelector<HTMLElement>('ha-card')?.click();
+
+    expect((actions.mock.calls[0]?.[0] as CustomEvent).detail).toMatchObject({ action: 'tap' });
   });
 });

@@ -48,8 +48,25 @@ export interface HomeAssistant {
   formatEntityState?(stateObj: HassEntity, state?: string): string;
 }
 
+/**
+ * A Lovelace action (`tap_action` and friends). Home Assistant runs it; the card only passes it
+ * on with the `hass-action` event, so its fields are not checked here.
+ */
+export interface ActionConfig {
+  action: string;
+  [key: string]: unknown;
+}
+
 export interface HeatingControllerCardConfig {
   type?: string;
+  /** On the boiler: the head of the full card, the whole tile and boiler card. */
+  tap_action?: ActionConfig;
+  hold_action?: ActionConfig;
+  double_tap_action?: ActionConfig;
+  /** On a room (full card and rooms card), run on the room's thermostat. */
+  room_tap_action?: ActionConfig;
+  room_hold_action?: ActionConfig;
+  room_double_tap_action?: ActionConfig;
   /** Device id of the controller; only needed when the house has more than one. */
   controller?: string;
   /** Show a target stepper on every room (full card only). Off by default. */

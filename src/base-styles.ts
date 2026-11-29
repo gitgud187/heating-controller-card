@@ -7,25 +7,46 @@ import { css } from 'lit';
 export const baseStyles = css`
   :host {
     display: block;
-    /* Without this the card's own height: 100% has nothing to fill in the sections grid. */
-    height: 100%;
     /* The card owns its text colour: a shadow root does not inherit the page's ha-card styles. */
     color: var(--primary-text-color);
   }
 
   /*
-   * In the sections view the card fills the rows it was given, with its content centred
-   * vertically, as Home Assistant's own tile card does. In masonry its height stays automatic.
+   * In the sections view (Home Assistant sets layout="grid" on the card) the card fills the rows
+   * it was given, content centred, as the tile and Mushroom cards do. Elsewhere its height
+   * follows its content.
    */
+  :host([layout='grid']) {
+    height: 100%;
+  }
+
+  :host([layout='grid']) ha-card {
+    height: 100%;
+  }
+
   ha-card {
     display: flex;
     flex-direction: column;
     justify-content: center;
     box-sizing: border-box;
-    height: 100%;
     font-size: 14px;
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* Anything that runs a tap, hold or double tap action. */
+  .actionable {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .actionable:focus-visible {
+    outline: 2px solid rgb(var(--rgb-primary-color, 3, 169, 244));
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 
   .shape {
@@ -34,7 +55,8 @@ export const baseStyles = css`
     place-items: center;
     width: 42px;
     height: 42px;
-    border-radius: 50%;
+    /* Mushroom's icon variable, so a Mushroom theme shapes these too. */
+    border-radius: var(--mush-icon-border-radius, 50%);
     background: rgba(var(--c), 0.16);
     color: rgb(var(--c));
   }
