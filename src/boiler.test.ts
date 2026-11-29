@@ -36,8 +36,7 @@ describe('HeatingControllerBoiler', () => {
 
     const text = card.shadowRoot?.textContent ?? '';
     expect(text).toContain('running: load 7.2 ≥ 1.5 m²·K');
-    expect(text).toContain('7.2');
-    expect(text).toContain('Stop 1.5 · Start 4.0');
+    expect(text).toContain('Load 7.2 m²·K · stops below 1.5');
     expect(text).toContain('1/2 heating');
   });
 
@@ -56,12 +55,19 @@ describe('HeatingControllerBoiler', () => {
     expect(text).not.toContain('/2');
   });
 
-  it('draws the load bar without thresholds', async () => {
+  it('names the start threshold while the boiler is off', async () => {
+    const card = mount({ boiler: 'off', rooms: [] });
+    await card.updateComplete;
+
+    expect(card.shadowRoot?.textContent).toMatch(/Load [\d.]+ m²·K · starts at 4\.0/);
+  });
+
+  it('shows the load alone without thresholds', async () => {
     const card = mount({ noThresholds: true, rooms: [] });
     await card.updateComplete;
 
     expect(card.shadowRoot?.querySelector('.bar')).not.toBeNull();
-    expect(card.shadowRoot?.textContent).not.toContain('Stop');
+    expect(card.shadowRoot?.textContent).not.toMatch(/stops|starts/);
   });
 
   it('leads with the rooms instead of the controller name', async () => {

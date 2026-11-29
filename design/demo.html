@@ -209,6 +209,7 @@
           ...(room.current == null ? {} : { current_temperature: room.current }),
           ...(room.target == null ? {} : { target_temperature: room.target }),
           ...(room.valve == null ? {} : { valve_position: room.valve }),
+          ...(room.humidity == null ? {} : { current_humidity: room.humidity }),
         });
         add(id, 'sensor:room_load', room.share ?? 0);
         if (room.error != null) add(id, 'sensor:room_error', room.error);
@@ -230,10 +231,10 @@
   /* -------------------------------------------------------------- scenarios */
 
   const ROOMS = {
-    living: { id: 'living', name: 'Living room' },
-    kitchen: { id: 'kitchen', name: 'Kitchen' },
-    bath: { id: 'bath', name: 'Bath' },
-    bedroom: { id: 'bedroom', name: 'Bedroom' },
+    living: { id: 'living', name: 'Living room', humidity: 47 },
+    kitchen: { id: 'kitchen', name: 'Kitchen', humidity: 52 },
+    bath: { id: 'bath', name: 'Bath', humidity: 64 },
+    bedroom: { id: 'bedroom', name: 'Bedroom', humidity: 49 },
     kids: { id: 'kids', name: 'Kids room' },
     study: { id: 'study', name: 'Study' },
   };

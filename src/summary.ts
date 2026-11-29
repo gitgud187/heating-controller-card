@@ -1,3 +1,4 @@
+import { formatNumber } from './format';
 import type { ColorName } from './ui';
 import type { CardView } from './view';
 
@@ -24,4 +25,24 @@ export function roomsSummary(view: CardView): { text: string; tone: ColorName } 
     text: `${satisfied}/${total} satisfied`,
     tone: satisfied === total ? 'green' : 'grey',
   };
+}
+
+/**
+ * The load as one line, with the threshold that matters next: the stop threshold while the boiler
+ * runs, the start threshold while it is off and could start. Paused, locked out or unavailable,
+ * no threshold applies.
+ */
+export function loadLine(view: CardView): string | undefined {
+  const { load, startLoad, stopLoad, heating, state } = view.boiler;
+  if (load === undefined) {
+    return undefined;
+  }
+  const text = `Load ${formatNumber(load)} m²·K`;
+  if (heating && stopLoad !== undefined) {
+    return `${text} · stops below ${formatNumber(stopLoad)}`;
+  }
+  if (!heating && state === 'off' && startLoad !== undefined) {
+    return `${text} · starts at ${formatNumber(startLoad)}`;
+  }
+  return text;
 }

@@ -22,6 +22,7 @@ export interface RoomSpec {
   current?: number;
   target?: number;
   valvePosition?: number;
+  humidity?: number;
   valveOpen?: boolean;
   overheating?: boolean;
   areaId?: string;
@@ -150,6 +151,7 @@ export function makeHass(spec: Spec = {}): HomeAssistant {
         ...(room.current === undefined ? {} : { current_temperature: room.current }),
         ...(room.target === undefined ? {} : { target_temperature: room.target }),
         ...(room.valvePosition === undefined ? {} : { valve_position: room.valvePosition }),
+        ...(room.humidity === undefined ? {} : { current_humidity: room.humidity }),
       },
     );
     add(room.id, 'sensor:room_load', String(room.share ?? 0));

@@ -9,9 +9,10 @@
 import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 
-import { HeatingCard } from './base-card';
+import { HeatingCard, rowsFor } from './base-card';
 import type { GridOptions } from './base-card';
 import { baseStyles } from './base-styles';
+import { loadLine } from './summary';
 import { formatMinutes, formatNumber } from './format';
 import { BOILER_STATE, color, emptyBlock, icon, REASON_COLORS, ROOM_STATUS, shape } from './ui';
 import type { ColorName } from './ui';
@@ -81,7 +82,7 @@ export class HeatingControllerCard extends HeatingCard {
       }
 
       .section {
-        margin-top: 14px;
+        margin-top: 10px;
       }
 
       .section-head {
@@ -137,51 +138,6 @@ export class HeatingControllerCard extends HeatingCard {
         color: var(--secondary-text-color);
       }
 
-      .bar {
-        position: relative;
-        height: 10px;
-        margin-bottom: 18px;
-        border-radius: 5px;
-        background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.18);
-      }
-
-      .bar-fill {
-        position: absolute;
-        inset: 0 auto 0 0;
-        border-radius: 5px;
-        transition: width 0.35s ease;
-      }
-
-      .bar-fill.high {
-        background: rgb(var(--rgb-orange-color, 255, 152, 0));
-      }
-
-      .bar-fill.low {
-        background: rgb(var(--rgb-amber-color, 255, 193, 7));
-      }
-
-      .bar-fill.none {
-        background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.55);
-      }
-
-      .tick {
-        position: absolute;
-        top: -4px;
-        bottom: -4px;
-        width: 2px;
-        border-radius: 2px;
-        background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.55);
-      }
-
-      .tick-label {
-        position: absolute;
-        top: 12px;
-        font-size: 0.62rem;
-        color: var(--secondary-text-color);
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-      }
-
       .output-stack {
         display: flex;
         height: 8px;
@@ -194,9 +150,10 @@ export class HeatingControllerCard extends HeatingCard {
         height: 100%;
       }
 
-      .output-empty {
-        font-size: 0.8rem;
-        color: var(--secondary-text-color);
+      /* The load shares the legend's line, pushed to its end. */
+      .output-legend .load {
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
       }
 
       .output-legend {
@@ -236,7 +193,7 @@ export class HeatingControllerCard extends HeatingCard {
         align-items: center;
         gap: 10px;
         min-width: 0;
-        padding: 4px 0;
+        padding: 3px 0;
       }
 
       .room + .room {
@@ -298,6 +255,21 @@ export class HeatingControllerCard extends HeatingCard {
         white-space: nowrap;
         text-overflow: ellipsis;
         font-variant-numeric: tabular-nums;
+      }
+
+      .room-humidity {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .room-humidity svg {
+        width: 11px;
+        height: 11px;
+        fill: currentColor;
+        opacity: 0.7;
       }
 
       .room-share {
@@ -363,7 +335,7 @@ export class HeatingControllerCard extends HeatingCard {
       .controls {
         display: flex;
         gap: 8px;
-        margin-top: 12px;
+        margin-top: 8px;
       }
 
       .btn {
@@ -372,7 +344,7 @@ export class HeatingControllerCard extends HeatingCard {
         align-items: center;
         justify-content: center;
         gap: 8px;
-        height: 38px;
+        height: 32px;
         padding: 0 12px;
         border: 0;
         border-radius: 10px;
@@ -408,8 +380,8 @@ export class HeatingControllerCard extends HeatingCard {
         display: flex;
         flex-wrap: wrap;
         gap: 4px 14px;
-        margin-top: 10px;
-        padding-top: 8px;
+        margin-top: 8px;
+        padding-top: 7px;
         border-top: 1px solid var(--divider-color);
         font-size: 0.7rem;
         color: var(--secondary-text-color);
@@ -436,8 +408,48 @@ export class HeatingControllerCard extends HeatingCard {
   }
 
   public getGridOptions(): GridOptions {
-    // Its height follows the rooms and problems it shows.
+    // Its height follows the rooms and problems it shows, rounded up to whole rows (see below).
     return { columns: 6, rows: 'auto', min_columns: 3, min_rows: 2 };
+  }
+
+  private _resize?: ResizeObserver;
+  private _observed?: HTMLElement;
+
+  /**
+   * Round the card's height up to whole rows of the sections grid (56 px rows, 8 px gaps), so its
+   * edge lines up with the cards next to it however many rooms and problems it shows.
+   */
+  protected override updated(): void {
+    const card = this.shadowRoot?.querySelector<HTMLElement>('ha-card');
+    const content = card?.querySelector<HTMLElement>('.content');
+    if (card === null || card === undefined || content === null || content === undefined) {
+      return;
+    }
+    if (typeof ResizeObserver === 'undefined' || content === this._observed) {
+      return;
+    }
+    this._observed = content;
+    this._resize?.disconnect();
+    this._resize = new ResizeObserver(() => {
+      const style = getComputedStyle(card);
+      // Padding and border count too: ha-card is border-box.
+      const frame = [
+        style.paddingTop,
+        style.paddingBottom,
+        style.borderTopWidth,
+        style.borderBottomWidth,
+      ].reduce((sum, value) => sum + (Number.parseFloat(value) || 0), 0);
+      const rows = rowsFor(content.getBoundingClientRect().height + frame);
+      card.style.minHeight = `${rows * 64 - 8}px`;
+    });
+    this._resize.observe(content);
+  }
+
+  public override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._resize?.disconnect();
+    this._resize = undefined;
+    this._observed = undefined;
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -498,101 +510,27 @@ export class HeatingControllerCard extends HeatingCard {
     </div>`;
   }
 
-  private _boiler(view: CardView): TemplateResult {
-    return html`<div class="section">
-      <div class="section-head"><span class="section-title">Boiler</span></div>
-      ${this._load(view)} ${this._output(view)}
-    </div>`;
-  }
-
-  private _load(view: CardView): TemplateResult {
-    const { load, startLoad, stopLoad } = view.boiler;
-    if (load === undefined) {
-      return html`<div class="metric">
-        <div class="metric-head"><span class="metric-label">Load</span></div>
-      </div>`;
-    }
-
-    const scale = Math.max(8, Math.ceil(load * 1.1));
-    const width = Math.min(100, Math.max(0, (load / scale) * 100));
-    const thresholdsKnown = startLoad !== undefined || stopLoad !== undefined;
-    const tone = thresholdsKnown
-      ? startLoad !== undefined && load >= startLoad
-        ? 'high'
-        : stopLoad !== undefined && load >= stopLoad
-          ? 'low'
-          : 'none'
-      : // Without thresholds, the boiler state is the only hint whether this load is enough.
-        view.boiler.heating
-        ? 'high'
-        : 'none';
-
-    const position = (value: number): number => Math.min(100, Math.max(0, (value / scale) * 100));
-    const stop = stopLoad === undefined ? undefined : position(stopLoad);
-    const start = startLoad === undefined ? undefined : position(startLoad);
-
-    return html`<div class="metric">
-      <div class="metric-head">
-        <span class="metric-label">Load</span>
-        <span class="metric-value">${formatNumber(load)}<small>m²·K</small></span>
-      </div>
-      <div class="bar">
-        <span class="bar-fill ${tone}" style="width: ${width}%"></span>
-        ${stop === undefined ? nothing : html`<span class="tick" style="left: ${stop}%"></span>`}
-        ${start === undefined ? nothing : html`<span class="tick" style="left: ${start}%"></span>`}
-        ${this._markLabels(stop, start, stopLoad, startLoad)}
-      </div>
-    </div>`;
-  }
-
   /**
-   * The threshold labels under the load bar. Two marks that sit close together would run over
-   * each other, so they share one line.
+   * The output on the boiler's 0–100 % scale, empty while it is off, and the load as a line of
+   * text with the threshold that matters next. The load has no natural maximum, so a bar of it
+   * would read like a percentage it is not.
    */
-  private _markLabels(
-    stop: number | undefined,
-    start: number | undefined,
-    stopLoad: number | undefined,
-    startLoad: number | undefined,
-  ): TemplateResult | typeof nothing {
-    if (stop === undefined && start === undefined) {
-      return nothing;
-    }
-    if (stop !== undefined && start !== undefined && start - stop < 20) {
-      return html`<span class="tick-label" style="left: ${stop}%; transform: none"
-        >Stop ${formatNumber(stopLoad)} · Start ${formatNumber(startLoad)}</span
-      >`;
-    }
-    return html`${
-      stop === undefined ? nothing : this._markLabel(stop, `Stop ${formatNumber(stopLoad)}`)
-    }
-    ${start === undefined ? nothing : this._markLabel(start, `Start ${formatNumber(startLoad)}`)}`;
+  private _boiler(view: CardView): TemplateResult {
+    return html`<div class="section">${this._output(view)}</div>`;
   }
 
-  private _markLabel(position: number, label: string): TemplateResult {
-    const transform =
-      position < 14 ? 'none' : position > 86 ? 'translateX(-100%)' : 'translateX(-50%)';
-    return html`<span class="tick-label" style="left: ${position}%; transform: ${transform}"
-      >${label}</span
-    >`;
-  }
-
-  private _output(view: CardView): TemplateResult {
-    const { output, base, proportional, integral } = view.boiler;
-    const head = (value: string | TemplateResult): TemplateResult =>
-      html`<div class="metric">
-        <div class="metric-head">
-          <span class="metric-label">Output</span>
-          ${value}
-        </div>
-      </div>`;
-
-    if (output === undefined || !view.boiler.heating) {
-      return head(html`<span class="output-empty">no demand</span>`);
+  /** The value itself stands large in the head; here only the bar and what it is made of. */
+  private _output(view: CardView): TemplateResult | typeof nothing {
+    const { output, base, proportional, integral, heating } = view.boiler;
+    const line = loadLine(view);
+    if (output === undefined) {
+      return line === undefined
+        ? nothing
+        : html`<div class="output-legend"><span class="load">${line}</span></div>`;
     }
-    if (base === undefined || proportional === undefined || integral === undefined) {
-      return head(html`<span class="metric-value">${formatNumber(output, 0)} %</span>`);
-    }
+    const value = heating ? output : 0;
+    const terms =
+      heating && base !== undefined && proportional !== undefined && integral !== undefined;
 
     /**
      * A term can be negative: a room above its target pulls the proportional term down, and the
@@ -601,38 +539,45 @@ export class HeatingControllerCard extends HeatingCard {
      * part ends where the terms add up and the rest shows what stays unused.
      */
     return html`<div class="metric">
-      <div class="metric-head">
-        <span class="metric-label">Output</span>
-        <span class="metric-value">${formatNumber(output, 0)} %</span>
-      </div>
-      <div class="output-stack">
-        <i style="flex: 0 0 ${Math.max(0, base)}%; background: rgb(${color('primary')})"></i>
-        <i style="flex: 0 0 ${Math.max(0, proportional)}%; background: rgb(${color('teal')})"></i>
-        <i style="flex: 0 0 ${Math.max(0, integral)}%; background: rgb(${color('purple')})"></i>
+      <div class="output-stack" title="Output ${formatNumber(value, 0)} %">
+        ${
+          terms
+            ? html`<i
+                  style="flex: 0 0 ${Math.max(0, base)}%; background: rgb(${color('primary')})"
+                ></i>
+                <i
+                  style="flex: 0 0 ${Math.max(0, proportional)}%; background: rgb(${color('teal')})"
+                ></i>
+                <i
+                  style="flex: 0 0 ${Math.max(0, integral)}%; background: rgb(${color('purple')})"
+                ></i>`
+            : html`<i style="flex: 0 0 ${value}%; background: rgb(${color('primary')})"></i>`
+        }
       </div>
       <div class="output-legend">
-        <span
-          ><i class="swatch" style="--d: rgb(${color('primary')})"></i>Base
-          <b>${formatNumber(base)}</b></span
-        >
-        <span
-          ><i class="swatch" style="--d: rgb(${color('teal')})"></i>P
-          <b>${proportional > 0 ? '+' : ''}${formatNumber(proportional)}</b></span
-        >
-        <span
-          ><i class="swatch" style="--d: rgb(${color('purple')})"></i>I
-          <b>${integral > 0 ? '+' : ''}${formatNumber(integral)}</b></span
-        >
+        ${
+          terms
+            ? html`<span
+                  ><i class="swatch" style="--d: rgb(${color('primary')})"></i>Base
+                  <b>${formatNumber(base)}</b></span
+                >
+                <span
+                  ><i class="swatch" style="--d: rgb(${color('teal')})"></i>P
+                  <b>${proportional > 0 ? '+' : ''}${formatNumber(proportional)}</b></span
+                >
+                <span
+                  ><i class="swatch" style="--d: rgb(${color('purple')})"></i>I
+                  <b>${integral > 0 ? '+' : ''}${formatNumber(integral)}</b></span
+                >`
+            : nothing
+        }
+        ${line === undefined ? nothing : html`<span class="load">${line}</span>`}
       </div>
     </div>`;
   }
 
   private _rooms(view: CardView): TemplateResult {
     return html`<div class="section">
-      <div class="section-head">
-        <span class="section-title">Rooms</span>
-        <span class="section-note">${view.rooms.length}</span>
-      </div>
       ${view.rooms.length === 0 ? this._noRooms() : html`<div class="rooms">${view.rooms.map((room) => this._room(room))}</div>`}
     </div>`;
   }
@@ -673,6 +618,13 @@ export class HeatingControllerCard extends HeatingCard {
         <div class="room-sub">
           <span class="room-status" style="--c: ${color(status.color)}">${room.label}</span>
           ${details === '' ? nothing : html`<span class="room-temps">${details}</span>`}
+          ${
+            room.humidity === undefined
+              ? nothing
+              : html`<span class="room-humidity" title="Humidity"
+                  >${icon('water')}${formatNumber(room.humidity, 0)} %</span
+                >`
+          }
           ${room.overheating ? html`<span class="room-tag">Overheating</span>` : nothing}
           ${
             room.share === undefined || room.share === 0

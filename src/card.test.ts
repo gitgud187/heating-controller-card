@@ -32,7 +32,8 @@ describe('HeatingControllerCard', () => {
 
     const text = card.shadowRoot?.textContent ?? '';
     expect(text).toContain('running: load 7.2 ≥ 1.5 m²·K');
-    expect(text).toContain('7.2');
+    expect(text).toContain('Load 7.2 m²·K · stops below 1.5');
+    expect(card.shadowRoot?.querySelector('.bar')).toBeNull();
     expect(text).toContain('Bedroom');
     expect(text).toContain('Heating');
   });
@@ -109,5 +110,19 @@ describe('HeatingControllerCard', () => {
   it('lets its height follow the content in the sections view', () => {
     const card = mount();
     expect(card.getGridOptions()).toMatchObject({ columns: 6, rows: 'auto', min_rows: 2 });
+  });
+
+  it('shows the humidity where the thermostat reports one', async () => {
+    const card = mount({
+      rooms: [
+        { id: 'bedroom', name: 'Bedroom', status: 'satisfied', current: 20.1, humidity: 48.6 },
+        { id: 'kitchen', name: 'Kitchen', status: 'satisfied', current: 19.8 },
+      ],
+    });
+    await card.updateComplete;
+
+    const humidity = card.shadowRoot?.querySelectorAll('.room-humidity');
+    expect(humidity?.length).toBe(1);
+    expect(humidity?.[0]?.textContent?.trim()).toBe('49 %');
   });
 });

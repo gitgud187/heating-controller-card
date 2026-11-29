@@ -43,6 +43,8 @@ export interface Room {
   errorK?: number;
   current?: number;
   target?: number;
+  /** Relative humidity in %, when the room's thermostat reports one. */
+  humidity?: number;
   valvePosition?: number;
   valveOpen: boolean;
   /** False when the room has no valve sensor, so the card says nothing rather than "Closed". */
@@ -116,6 +118,7 @@ function roomOf(hass: HomeAssistant, room: Controller['rooms'][number]): Room {
   const current = attributeNumber(hass, statusId, 'current_temperature');
   const target = attributeNumber(hass, statusId, 'target_temperature');
   const valvePosition = attributeNumber(hass, statusId, 'valve_position');
+  const humidity = attributeNumber(hass, statusId, 'current_humidity');
   const status = statusObj?.state;
   const valveObj = stateOf(hass, room.entities.valveOpen);
   const overheating = stateOf(hass, room.entities.overheating)?.state === 'on';
@@ -129,6 +132,7 @@ function roomOf(hass: HomeAssistant, room: Controller['rooms'][number]): Room {
     errorK,
     current,
     target,
+    humidity,
     valvePosition,
     valveOpen: valveObj?.state === 'on',
     valveKnown: valveObj !== undefined,
