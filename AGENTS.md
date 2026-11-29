@@ -81,9 +81,12 @@ it sits directly under the title, behind a dot in its urgency colour, with the m
 small monospace line under the state on the right. It is not a separate block — that cost a strip
 of height for one sentence.
 
-The card has a compact layout (`compact: true`) for a dashboard overview: one line, half width,
-one grid row. It shows the state, the output, and a single line that carries the first problem if
-there is one and the room summary otherwise — the full reason does not fit and belongs on the card.
+There are three elements, one bundle: the full card, a one-line tile and a room list. They share
+`base-card.ts` (config, the view), `base-styles.ts` (surface, shape, chip, dot) and `ui.ts` (palette,
+icons, the state maps). The small cards are half a section wide by default; the tile carries the
+state, the output and one line — the first problem if there is one, the room summary otherwise —
+because the full reason does not fit at that width. The room list shows the gap a room is missing
+while it needs heat, and its status when no number applies.
 
 The output bar is drawn on the boiler's own 0–100 % scale: the coloured part is where base, P and
 I add up, the rest of the track is what stays unused. A negative term keeps its sign in the legend

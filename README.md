@@ -45,20 +45,24 @@ controller: 5f3c8b0e2b7a4c1e9d6a0b3c4d5e6f70
 
 The visual editor offers the same setting.
 
-### Compact tile
+## Small cards
 
-For an overview next to other cards, the same card makes a one-line tile: the state, the output,
-and one line that says what is going on — the first problem if there is one, otherwise how many
-rooms are heating.
+Two smaller cards show the same data when the full one is too much:
 
-![The compact tile](docs/card-compact.png)
+| Card      | Type                              | Shows                                                                                            |
+| --------- | --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Tile**  | `custom:heating-controller-tile`  | one line: state, output, and what is going on — the first problem, or how many rooms are heating |
+| **Rooms** | `custom:heating-controller-rooms` | one line per room: its status colour, the gap it is missing, or its status                       |
+
+![The tile in three states](docs/card-tile.png)
+
+![The rooms card](docs/card-rooms.png)
+
+Both take half a section by default, and both find the controller by themselves:
 
 ```yaml
-type: custom:heating-controller-card
-compact: true
+type: custom:heating-controller-tile
 ```
-
-It takes half the width of a section by default and one row of height.
 
 ## What it needs
 

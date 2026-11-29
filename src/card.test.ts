@@ -53,43 +53,6 @@ describe('HeatingControllerCard', () => {
     expect(text).not.toContain('+-');
   });
 
-  it('draws the compact tile with a room summary', async () => {
-    const card = document.createElement(TAG) as HeatingControllerCard;
-    card.setConfig({ compact: true });
-    card.hass = makeHass({
-      labels: { on: 'On', served: 'Heating', satisfied: 'Satisfied' },
-      rooms: [
-        { id: 'bedroom', name: 'Bedroom', status: 'served' },
-        { id: 'kitchen', name: 'Kitchen', status: 'satisfied' },
-      ],
-    });
-    document.body.append(card);
-    await card.updateComplete;
-
-    const text = card.shadowRoot?.textContent ?? '';
-    expect(text).toContain('1 of 2 heating');
-    expect(text).not.toContain('Rooms');
-  });
-
-  it('puts a problem in the compact tile before the summary', async () => {
-    const card = document.createElement(TAG) as HeatingControllerCard;
-    card.setConfig({ compact: true });
-    card.hass = makeHass({
-      boiler: 'off',
-      labels: { off: 'Off', blocked: 'Blocked', served: 'Heating' },
-      rooms: [
-        { id: 'bedroom', name: 'Bedroom', status: 'blocked' },
-        { id: 'kitchen', name: 'Kitchen', status: 'served' },
-      ],
-    });
-    document.body.append(card);
-    await card.updateComplete;
-
-    const text = card.shadowRoot?.textContent ?? '';
-    expect(text).toContain('Bedroom: Blocked');
-    expect(text).not.toContain('of 2 heating');
-  });
-
   it('says so when the integration is not there', async () => {
     const card = mount({ boiler: null });
     await card.updateComplete;

@@ -707,39 +707,6 @@ function formatNumber(value, digits = 1) {
 function formatMinutes(value) {
 	return value === void 0 ? "" : `${Math.round(value)} min`;
 }
-// src/icons.ts
-/**
-* The icons the card draws, as path data.
-*
-* Home Assistant does not load `ha-icon` for custom cards reliably, and pulling the icon font
-* would add a request, so the few paths the card needs are kept here. They are Material Design
-* Icons (Apache 2.0), the set Home Assistant uses.
-*/
-var ICONS = {
-	radiator: "M7.95,3L6.53,5.19L7.95,7.4H7.94L5.95,10.5L4.22,9.6L5.64,7.39L4.22,5.19L6.22,2.09L7.95,3M13.95,2.89L12.53,5.1L13.95,7.3L13.94,7.31L11.95,10.4L10.22,9.5L11.64,7.3L10.22,5.1L12.22,2L13.95,2.89M20,2.89L18.56,5.1L20,7.3V7.31L18,10.4L16.25,9.5L17.67,7.3L16.25,5.1L18.25,2L20,2.89M2,22V14A2,2 0 0,1 4,12H20A2,2 0 0,1 22,14V22H20V20H4V22H2M6,14A1,1 0 0,0 5,15V17A1,1 0 0,0 6,18A1,1 0 0,0 7,17V15A1,1 0 0,0 6,14M10,14A1,1 0 0,0 9,15V17A1,1 0 0,0 10,18A1,1 0 0,0 11,17V15A1,1 0 0,0 10,14M14,14A1,1 0 0,0 13,15V17A1,1 0 0,0 14,18A1,1 0 0,0 15,17V15A1,1 0 0,0 14,14M18,14A1,1 0 0,0 17,15V17A1,1 0 0,0 18,18A1,1 0 0,0 19,17V15A1,1 0 0,0 18,14Z",
-	"radiator-off": "M3.28,2L2,3.27L4.77,6.04L5.64,7.39L4.22,9.6L5.95,10.5L7.23,8.5L10.73,12H4A2,2 0 0,0 2,14V22H4V20H18.73L20,21.27V22H22V20.73L22,20.72V20.72L3.28,2M7,17A1,1 0 0,1 6,18A1,1 0 0,1 5,17V15A1,1 0 0,1 6,14A1,1 0 0,1 7,15V17M11,17A1,1 0 0,1 10,18A1,1 0 0,1 9,17V15A1,1 0 0,1 10,14A1,1 0 0,1 11,15V17M15,17A1,1 0 0,1 14,18A1,1 0 0,1 13,17V15C13,14.79 13.08,14.61 13.18,14.45L15,16.27V17M16.25,9.5L17.67,7.3L16.25,5.1L18.25,2L20,2.89L18.56,5.1L20,7.3V7.31L18,10.4L16.25,9.5M22,14V18.18L19,15.18V15A1,1 0 0,0 18,14C17.95,14 17.9,14 17.85,14.03L15.82,12H20C21.11,12 22,12.9 22,14Z",
-	"valve-closed": "M22,2V22H20V13H14.82A3,3 0 0,1 9.18,13H4V22H2V2H4V11H9.18A3,3 0 0,1 14.82,11H20V2Z",
-	"window-open": "M6,8H10V6H14V8H18V4H6V8M18,10H6V15H18V10M6,20H18V17H6V20M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2Z",
-	"check-circle": "M12,2C6.5,2 2,6.5 2,12S6.5,22 12,22S22,17.5 22,12S17.5,2 12,2M10,17L5,12L6.41,10.59L10,14.17L17.59,6.58L19,8L10,17Z",
-	"alert-circle": "M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z",
-	"help-circle": "M15.07,11.25L14.17,12.17C13.45,12.89 13,13.5 13,15H11V14.5C11,13.39 11.45,12.39 12.17,11.67L13.41,10.41C13.78,10.05 14,9.55 14,9C14,7.89 13.1,7 12,7A2,2 0 0,0 10,9H8A4,4 0 0,1 12,5A4,4 0 0,1 16,9C16,9.88 15.64,10.67 15.07,11.25M13,19H11V17H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z",
-	power: "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13",
-	"timer-sand": "M6,2H18V8H18V8L14,12L18,16V16H18V22H6V16H6V16L10,12L6,8V8H6V2M16,16.5L12,12.5L8,16.5V20H16V16.5M12,11.5L16,7.5V4H8V7.5L12,11.5M10,6H14V6.75L12,8.75L10,6.75V6Z",
-	lock: "M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z",
-	"lock-open": "M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6C4.89,22 4,21.1 4,20V10A2,2 0 0,1 6,8H15V6A3,3 0 0,0 12,3A3,3 0 0,0 9,6H7A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17Z",
-	pause: "M14,19H18V5H14M6,19H10V5H6V19Z",
-	"play-circle": "M10,16.5V7.5L16,12M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z",
-	"wifi-off": "M2.28,3L1,4.27L2.47,5.74C2.04,6 1.61,6.29 1.2,6.6L3,9C3.53,8.6 4.08,8.25 4.66,7.93L6.89,10.16C6.15,10.5 5.44,10.91 4.8,11.4L6.6,13.8C7.38,13.22 8.26,12.77 9.2,12.47L11.75,15C10.5,15.07 9.34,15.5 8.4,16.2L12,21L14.46,17.73L17.74,21L19,19.72M12,3C9.85,3 7.8,3.38 5.9,4.07L8.29,6.47C9.5,6.16 10.72,6 12,6C15.38,6 18.5,7.11 21,9L22.8,6.6C19.79,4.34 16.06,3 12,3M12,9C11.62,9 11.25,9 10.88,9.05L14.07,12.25C15.29,12.53 16.43,13.07 17.4,13.8L19.2,11.4C17.2,9.89 14.7,9 12,9Z",
-	wrench: "M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z",
-	sync: "M12,18A6,6 0 0,1 6,12C6,11 6.25,10.03 6.7,9.2L5.24,7.74C4.46,8.97 4,10.43 4,12A8,8 0 0,0 12,20V23L16,19L12,15M12,4V1L8,5L12,9V6A6,6 0 0,1 18,12C18,13 17.75,13.97 17.3,14.8L18.76,16.26C19.54,15.03 20,13.57 20,12A8,8 0 0,0 12,4Z",
-	"chevron-right": "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z",
-	alert: "M13,14H11V9H13M13,18H11V16H13M1,21H23L12,2L1,21Z",
-	"clock-outline": "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z"
-};
-/** The path data for an icon name; an unknown name draws the alert icon. */
-function iconPath(name) {
-	return ICONS[name] ?? ICONS["alert"] ?? "";
-}
 // src/view.ts
 /** Statuses that need a human; a window left open or a thermostat turned off are not. */
 var PROBLEM_STATUSES = /* @__PURE__ */ new Set([
@@ -838,13 +805,190 @@ function buildView(hass, config) {
 		entities: controller.entities
 	};
 }
-// src/card.ts
+// src/base-card.ts
 /**
-* The card: one controller, its reason, its load and output, its rooms, its problems, and the two
-* controls the integration offers.
+* What every heating card shares: it receives `hass`, it validates its configuration, and it
+* builds the view the concrete card draws.
+*/
+var HeatingCard = class extends i {
+	static {
+		this.properties = {
+			hass: { attribute: false },
+			config: { attribute: false }
+		};
+	}
+	setConfig(config) {
+		if (typeof config !== "object" || config === null) throw new Error("Invalid configuration");
+		if (config.controller !== void 0 && typeof config.controller !== "string") throw new Error("\"controller\" must be a device id");
+		this.config = config;
+	}
+	/** Every card finds the controller itself, so none needs configuration. */
+	static getStubConfig() {
+		return {};
+	}
+	/** The only option: which controller, when the house has more than one. */
+	static getConfigForm() {
+		return {
+			schema: [{
+				name: "controller",
+				selector: { device: { integration: PLATFORM } }
+			}],
+			computeLabel: (schema) => schema.name === "controller" ? "Controller" : void 0,
+			computeHelper: (schema) => schema.name === "controller" ? "Only needed when you run more than one heating controller." : void 0
+		};
+	}
+	willUpdate(changed) {
+		if (changed.has("hass") || changed.has("config")) this._view = this.hass === void 0 ? void 0 : buildView(this.hass, this.config ?? {});
+	}
+};
+// src/base-styles.ts
+/**
+* The surface and the pieces every heating card draws: a state shape, a big value, a chip and a
+* status dot. A card adds its own layout and padding on top.
+*/
+var baseStyles = i$3`
+  :host {
+    display: block;
+    /* The card owns its text colour: a shadow root does not inherit the page's ha-card styles. */
+    color: var(--primary-text-color);
+  }
+
+  ha-card {
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shape {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(var(--c), 0.16);
+    color: rgb(var(--c));
+  }
+
+  .shape svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+  }
+
+  .shape.small {
+    width: 34px;
+    height: 34px;
+  }
+
+  .shape.small svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .hero {
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero b {
+    font-size: 1.5rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .hero small {
+    font-size: 0.8rem;
+    color: var(--secondary-text-color);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    background: rgba(var(--c), 0.14);
+    color: rgb(var(--c));
+  }
+
+  .chip svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+  }
+
+  .empty {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--secondary-background-color);
+  }
+
+  .empty-title {
+    font-size: 0.86rem;
+    font-weight: 500;
+  }
+
+  .empty-sub {
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: var(--secondary-text-color);
+  }
+
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: rgb(var(--c));
+    vertical-align: 1px;
+  }
+`;
+// src/icons.ts
+/**
+* The icons the card draws, as path data.
 *
-* It renders from the entity states only. Anything the entities do not carry is left out; the card
-* never guesses and never throws because something is missing.
+* Home Assistant does not load `ha-icon` for custom cards reliably, and pulling the icon font
+* would add a request, so the few paths the card needs are kept here. They are Material Design
+* Icons (Apache 2.0), the set Home Assistant uses.
+*/
+var ICONS = {
+	radiator: "M7.95,3L6.53,5.19L7.95,7.4H7.94L5.95,10.5L4.22,9.6L5.64,7.39L4.22,5.19L6.22,2.09L7.95,3M13.95,2.89L12.53,5.1L13.95,7.3L13.94,7.31L11.95,10.4L10.22,9.5L11.64,7.3L10.22,5.1L12.22,2L13.95,2.89M20,2.89L18.56,5.1L20,7.3V7.31L18,10.4L16.25,9.5L17.67,7.3L16.25,5.1L18.25,2L20,2.89M2,22V14A2,2 0 0,1 4,12H20A2,2 0 0,1 22,14V22H20V20H4V22H2M6,14A1,1 0 0,0 5,15V17A1,1 0 0,0 6,18A1,1 0 0,0 7,17V15A1,1 0 0,0 6,14M10,14A1,1 0 0,0 9,15V17A1,1 0 0,0 10,18A1,1 0 0,0 11,17V15A1,1 0 0,0 10,14M14,14A1,1 0 0,0 13,15V17A1,1 0 0,0 14,18A1,1 0 0,0 15,17V15A1,1 0 0,0 14,14M18,14A1,1 0 0,0 17,15V17A1,1 0 0,0 18,18A1,1 0 0,0 19,17V15A1,1 0 0,0 18,14Z",
+	"radiator-off": "M3.28,2L2,3.27L4.77,6.04L5.64,7.39L4.22,9.6L5.95,10.5L7.23,8.5L10.73,12H4A2,2 0 0,0 2,14V22H4V20H18.73L20,21.27V22H22V20.73L22,20.72V20.72L3.28,2M7,17A1,1 0 0,1 6,18A1,1 0 0,1 5,17V15A1,1 0 0,1 6,14A1,1 0 0,1 7,15V17M11,17A1,1 0 0,1 10,18A1,1 0 0,1 9,17V15A1,1 0 0,1 10,14A1,1 0 0,1 11,15V17M15,17A1,1 0 0,1 14,18A1,1 0 0,1 13,17V15C13,14.79 13.08,14.61 13.18,14.45L15,16.27V17M16.25,9.5L17.67,7.3L16.25,5.1L18.25,2L20,2.89L18.56,5.1L20,7.3V7.31L18,10.4L16.25,9.5M22,14V18.18L19,15.18V15A1,1 0 0,0 18,14C17.95,14 17.9,14 17.85,14.03L15.82,12H20C21.11,12 22,12.9 22,14Z",
+	"valve-closed": "M22,2V22H20V13H14.82A3,3 0 0,1 9.18,13H4V22H2V2H4V11H9.18A3,3 0 0,1 14.82,11H20V2Z",
+	"window-open": "M6,8H10V6H14V8H18V4H6V8M18,10H6V15H18V10M6,20H18V17H6V20M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2Z",
+	"check-circle": "M12,2C6.5,2 2,6.5 2,12S6.5,22 12,22S22,17.5 22,12S17.5,2 12,2M10,17L5,12L6.41,10.59L10,14.17L17.59,6.58L19,8L10,17Z",
+	"alert-circle": "M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z",
+	"help-circle": "M15.07,11.25L14.17,12.17C13.45,12.89 13,13.5 13,15H11V14.5C11,13.39 11.45,12.39 12.17,11.67L13.41,10.41C13.78,10.05 14,9.55 14,9C14,7.89 13.1,7 12,7A2,2 0 0,0 10,9H8A4,4 0 0,1 12,5A4,4 0 0,1 16,9C16,9.88 15.64,10.67 15.07,11.25M13,19H11V17H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z",
+	power: "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13",
+	"timer-sand": "M6,2H18V8H18V8L14,12L18,16V16H18V22H6V16H6V16L10,12L6,8V8H6V2M16,16.5L12,12.5L8,16.5V20H16V16.5M12,11.5L16,7.5V4H8V7.5L12,11.5M10,6H14V6.75L12,8.75L10,6.75V6Z",
+	lock: "M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z",
+	"lock-open": "M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6C4.89,22 4,21.1 4,20V10A2,2 0 0,1 6,8H15V6A3,3 0 0,0 12,3A3,3 0 0,0 9,6H7A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17Z",
+	pause: "M14,19H18V5H14M6,19H10V5H6V19Z",
+	"play-circle": "M10,16.5V7.5L16,12M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z",
+	"wifi-off": "M2.28,3L1,4.27L2.47,5.74C2.04,6 1.61,6.29 1.2,6.6L3,9C3.53,8.6 4.08,8.25 4.66,7.93L6.89,10.16C6.15,10.5 5.44,10.91 4.8,11.4L6.6,13.8C7.38,13.22 8.26,12.77 9.2,12.47L11.75,15C10.5,15.07 9.34,15.5 8.4,16.2L12,21L14.46,17.73L17.74,21L19,19.72M12,3C9.85,3 7.8,3.38 5.9,4.07L8.29,6.47C9.5,6.16 10.72,6 12,6C15.38,6 18.5,7.11 21,9L22.8,6.6C19.79,4.34 16.06,3 12,3M12,9C11.62,9 11.25,9 10.88,9.05L14.07,12.25C15.29,12.53 16.43,13.07 17.4,13.8L19.2,11.4C17.2,9.89 14.7,9 12,9Z",
+	wrench: "M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z",
+	sync: "M12,18A6,6 0 0,1 6,12C6,11 6.25,10.03 6.7,9.2L5.24,7.74C4.46,8.97 4,10.43 4,12A8,8 0 0,0 12,20V23L16,19L12,15M12,4V1L8,5L12,9V6A6,6 0 0,1 18,12C18,13 17.75,13.97 17.3,14.8L18.76,16.26C19.54,15.03 20,13.57 20,12A8,8 0 0,0 12,4Z",
+	"chevron-right": "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z",
+	alert: "M13,14H11V9H13M13,18H11V16H13M1,21H23L12,2L1,21Z",
+	"clock-outline": "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z"
+};
+/** The path data for an icon name; an unknown name draws the alert icon. */
+function iconPath(name) {
+	return ICONS[name] ?? ICONS["alert"] ?? "";
+}
+// src/ui.ts
+/**
+* What the cards share: the palette, the shapes and the maps from an integration state to an
+* icon and a colour.
 */
 /**
 * The palette, with the Material value as a fallback.
@@ -866,6 +1010,16 @@ var COLORS = {
 };
 /** A theme colour as a CSS value, with its fallback. */
 var color = (name) => `var(${COLORS[name][0]}, ${COLORS[name][1]})`;
+var icon = (name) => b`<svg viewBox="0 0 24 24" aria-hidden="true"><path d=${iconPath(name)}></path></svg>`;
+var shape = (name, tone, small = false) => b`<div class="shape ${small ? "small" : ""}" style="--c: ${color(tone)}">${icon(name)}</div>`;
+/** A small box for a card that has nothing to show. */
+var emptyBlock = (iconName, tone, title, text) => b`<div class="empty">
+    ${shape(iconName, tone)}
+    <div>
+      <div class="empty-title">${title}</div>
+      <div class="empty-sub">${text}</div>
+    </div>
+  </div>`;
 var ROOM_STATUS = {
 	served: {
 		icon: "radiator",
@@ -953,9 +1107,15 @@ var REASON_COLORS = {
 	no_progress: "red",
 	boiler_unavailable: "red"
 };
-var icon = (name) => b`<svg viewBox="0 0 24 24" aria-hidden="true"><path d=${iconPath(name)}></path></svg>`;
-var shape = (name, tone, small = false) => b`<div class="shape ${small ? "small" : ""}" style="--c: ${color(tone)}">${icon(name)}</div>`;
-var HeatingControllerCard = class extends i {
+// src/card.ts
+/**
+* The card: one controller, its reason, its load and output, its rooms, its problems, and the two
+* controls the integration offers.
+*
+* It renders from the entity states only. Anything the entities do not carry is left out; the card
+* never guesses and never throws because something is missing.
+*/
+var HeatingControllerCard = class extends HeatingCard {
 	constructor(..._args) {
 		super(..._args);
 		this._togglePause = () => {
@@ -976,682 +1136,433 @@ var HeatingControllerCard = class extends i {
 		};
 	}
 	static {
-		this.styles = i$3`
-    :host {
-      display: block;
-      /* The card owns its text colour: a shadow root does not inherit the page's ha-card styles. */
-      color: var(--primary-text-color);
-    }
+		this.styles = [baseStyles, i$3`
+      ha-card {
+        padding: 12px;
+      }
 
-    ha-card {
-      padding: 12px;
-      font-size: 14px;
-      line-height: 1.4;
-      -webkit-font-smoothing: antialiased;
-    }
+      .content {
+        container-type: inline-size;
+      }
 
-    .content {
-      container-type: inline-size;
-    }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
 
-    .shape {
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: rgba(var(--c), 0.16);
-      color: rgb(var(--c));
-    }
+      .head-main {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
 
-    .shape svg {
-      width: 22px;
-      height: 22px;
-      fill: currentColor;
-    }
+      .title {
+        font-size: 1rem;
+        font-weight: 500;
+        letter-spacing: 0.1px;
+      }
 
-    .shape.small {
-      width: 34px;
-      height: 34px;
-    }
+      .subtitle {
+        margin-top: 2px;
+        font-size: 0.82rem;
+        color: var(--secondary-text-color);
+      }
 
-    .shape.small svg {
-      width: 18px;
-      height: 18px;
-    }
+      .head-end {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+      }
 
-    .head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+      /* The decision sentence, right under the title: the first thing to read. */
+      .reason-line {
+        margin-top: 3px;
+        font-size: 0.84rem;
+        line-height: 1.3;
+      }
 
-    .head-main {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
+      .reason-code {
+        margin-top: 4px;
+        color: var(--secondary-text-color);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.58rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
 
-    .title {
-      font-size: 1rem;
-      font-weight: 500;
-      letter-spacing: 0.1px;
-    }
+      .section {
+        margin-top: 14px;
+      }
 
-    .subtitle {
-      margin-top: 2px;
-      font-size: 0.82rem;
-      color: var(--secondary-text-color);
-    }
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
 
-    .head-end {
-      flex: none;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-    }
+      .section-title {
+        font-size: 0.66rem;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--secondary-text-color);
+      }
 
-    .hero {
-      display: flex;
-      align-items: baseline;
-      gap: 2px;
-      font-variant-numeric: tabular-nums;
-    }
+      .section-note {
+        font-size: 0.72rem;
+        color: var(--secondary-text-color);
+      }
 
-    .hero b {
-      font-size: 1.5rem;
-      font-weight: 500;
-      line-height: 1;
-    }
+      .metric {
+        display: flow-root;
+      }
 
-    .hero small {
-      font-size: 0.8rem;
-      color: var(--secondary-text-color);
-    }
+      .metric + .metric {
+        margin-top: 10px;
+      }
 
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      font-weight: 500;
-      background: rgba(var(--c), 0.14);
-      color: rgb(var(--c));
-    }
+      .metric-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 7px;
+      }
 
-    .chip svg {
-      width: 15px;
-      height: 15px;
-      fill: currentColor;
-    }
+      .metric-label {
+        font-size: 0.8rem;
+        color: var(--secondary-text-color);
+      }
 
-    /* The decision sentence, right under the title: the first thing to read. */
-    .reason-line {
-      margin-top: 3px;
-      font-size: 0.84rem;
-      line-height: 1.3;
-    }
+      .metric-value {
+        font-size: 0.95rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
 
-    .dot {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      margin-right: 6px;
-      border-radius: 50%;
-      background: rgb(var(--c));
-      vertical-align: 1px;
-    }
+      .metric-value small {
+        margin-left: 3px;
+        font-size: 0.72rem;
+        font-weight: 400;
+        color: var(--secondary-text-color);
+      }
 
-    .reason-code {
-      margin-top: 4px;
-      color: var(--secondary-text-color);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.58rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
+      .bar {
+        position: relative;
+        height: 10px;
+        margin-bottom: 18px;
+        border-radius: 5px;
+        background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.18);
+      }
 
-    .section {
-      margin-top: 14px;
-    }
+      .bar-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 5px;
+        transition: width 0.35s ease;
+      }
 
-    .section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
+      .bar-fill.high {
+        background: rgb(var(--rgb-orange-color, 255, 152, 0));
+      }
 
-    .section-title {
-      font-size: 0.66rem;
-      font-weight: 500;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--secondary-text-color);
-    }
+      .bar-fill.low {
+        background: rgb(var(--rgb-amber-color, 255, 193, 7));
+      }
 
-    .section-note {
-      font-size: 0.72rem;
-      color: var(--secondary-text-color);
-    }
+      .bar-fill.none {
+        background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.55);
+      }
 
-    .metric {
-      display: flow-root;
-    }
+      .tick {
+        position: absolute;
+        top: -4px;
+        bottom: -4px;
+        width: 2px;
+        border-radius: 2px;
+        background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.55);
+      }
 
-    .metric + .metric {
-      margin-top: 10px;
-    }
+      .tick-label {
+        position: absolute;
+        top: 12px;
+        font-size: 0.62rem;
+        color: var(--secondary-text-color);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
 
-    .metric-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      margin-bottom: 7px;
-    }
+      .output-stack {
+        display: flex;
+        height: 8px;
+        overflow: hidden;
+        border-radius: 4px;
+        background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.16);
+      }
 
-    .metric-label {
-      font-size: 0.8rem;
-      color: var(--secondary-text-color);
-    }
+      .output-stack i {
+        height: 100%;
+      }
 
-    .metric-value {
-      font-size: 0.95rem;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-    }
+      .output-empty {
+        font-size: 0.8rem;
+        color: var(--secondary-text-color);
+      }
 
-    .metric-value small {
-      margin-left: 3px;
-      font-size: 0.72rem;
-      font-weight: 400;
-      color: var(--secondary-text-color);
-    }
+      .output-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin-top: 8px;
+        font-size: 0.7rem;
+        color: var(--secondary-text-color);
+      }
 
-    .bar {
-      position: relative;
-      height: 10px;
-      margin-bottom: 18px;
-      border-radius: 5px;
-      background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.18);
-    }
+      .output-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
 
-    .bar-fill {
-      position: absolute;
-      inset: 0 auto 0 0;
-      border-radius: 5px;
-      transition: width 0.35s ease;
-    }
+      .output-legend b {
+        font-weight: 500;
+        color: var(--primary-text-color);
+      }
 
-    .bar-fill.high {
-      background: rgb(var(--rgb-orange-color, 255, 152, 0));
-    }
+      .swatch {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--d);
+      }
 
-    .bar-fill.low {
-      background: rgb(var(--rgb-amber-color, 255, 193, 7));
-    }
-
-    .bar-fill.none {
-      background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.55);
-    }
-
-    .tick {
-      position: absolute;
-      top: -4px;
-      bottom: -4px;
-      width: 2px;
-      border-radius: 2px;
-      background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.55);
-    }
-
-    .tick-label {
-      position: absolute;
-      top: 12px;
-      font-size: 0.62rem;
-      color: var(--secondary-text-color);
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .output-stack {
-      display: flex;
-      height: 8px;
-      overflow: hidden;
-      border-radius: 4px;
-      background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.16);
-    }
-
-    .output-stack i {
-      height: 100%;
-    }
-
-    .output-empty {
-      font-size: 0.8rem;
-      color: var(--secondary-text-color);
-    }
-
-    .output-legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 12px;
-      margin-top: 8px;
-      font-size: 0.7rem;
-      color: var(--secondary-text-color);
-    }
-
-    .output-legend span {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .output-legend b {
-      font-weight: 500;
-      color: var(--primary-text-color);
-    }
-
-    .swatch {
-      width: 8px;
-      height: 8px;
-      border-radius: 2px;
-      background: var(--d);
-    }
-
-    .rooms {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .room {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      padding: 4px 0;
-    }
-
-    .room + .room {
-      border-top: 1px solid var(--divider-color);
-    }
-
-    .room-body {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-
-    .room-line {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .room-name {
-      flex: 1 1 auto;
-      min-width: 0;
-      overflow: hidden;
-      font-size: 0.88rem;
-      font-weight: 500;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-
-    .room-valve {
-      flex: none;
-      font-size: 0.8rem;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-      color: var(--secondary-text-color);
-    }
-
-    .room-valve.open {
-      color: rgb(var(--rgb-orange-color, 255, 152, 0));
-    }
-
-    .room-sub {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      min-width: 0;
-      font-size: 0.76rem;
-      color: var(--secondary-text-color);
-    }
-
-    .room-status {
-      flex: none;
-      color: rgb(var(--c));
-    }
-
-    .room-temps {
-      flex: 1 1 auto;
-      min-width: 0;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .room-share {
-      flex: none;
-      font-size: 0.7rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .room-tag {
-      flex: none;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: rgba(var(--rgb-purple-color, 156, 39, 176), 0.14);
-      color: rgb(var(--rgb-purple-color, 156, 39, 176));
-      font-size: 0.62rem;
-      font-weight: 500;
-    }
-
-    /* On a wide card the room rows become two columns of quiet tiles. */
-    @container (min-width: 560px) {
       .rooms {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px 12px;
+        display: flex;
+        flex-direction: column;
       }
 
       .room {
-        padding: 8px;
-        border-radius: 10px;
-        background: var(--secondary-background-color);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        padding: 4px 0;
       }
 
       .room + .room {
-        border-top: 0;
+        border-top: 1px solid var(--divider-color);
       }
-    }
 
-    .problems {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+      .room-body {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
 
-    .problem {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: rgba(var(--c), 0.09);
-    }
+      .room-line {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+      }
 
-    .problem-body {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
+      .room-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 0.88rem;
+        font-weight: 500;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
 
-    .problem-title {
-      font-size: 0.82rem;
-      font-weight: 500;
-    }
+      .room-valve {
+        flex: none;
+        font-size: 0.8rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: var(--secondary-text-color);
+      }
 
-    .controls {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-    }
+      .room-valve.open {
+        color: rgb(var(--rgb-orange-color, 255, 152, 0));
+      }
 
-    .btn {
-      flex: 1 1 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      height: 38px;
-      padding: 0 12px;
-      border: 0;
-      border-radius: 10px;
-      background: var(--secondary-background-color);
-      color: var(--primary-text-color);
-      font: 500 0.84rem/1 inherit;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
+      .room-sub {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+        font-size: 0.76rem;
+        color: var(--secondary-text-color);
+      }
 
-    .btn svg {
-      width: 18px;
-      height: 18px;
-      fill: currentColor;
-    }
+      .room-status {
+        flex: none;
+        color: rgb(var(--c));
+      }
 
-    .btn:hover {
-      background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.12);
-    }
+      .room-temps {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-variant-numeric: tabular-nums;
+      }
 
-    .btn.is-on {
-      background: rgba(var(--rgb-orange-color, 255, 152, 0), 0.18);
-      color: rgb(var(--rgb-orange-color, 255, 152, 0));
-    }
+      .room-share {
+        flex: none;
+        font-size: 0.7rem;
+        font-variant-numeric: tabular-nums;
+      }
 
-    .btn:disabled {
-      opacity: 0.38;
-      cursor: default;
-      background: var(--secondary-background-color);
-    }
+      .room-tag {
+        flex: none;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgba(var(--rgb-purple-color, 156, 39, 176), 0.14);
+        color: rgb(var(--rgb-purple-color, 156, 39, 176));
+        font-size: 0.62rem;
+        font-weight: 500;
+      }
 
-    .meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 14px;
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px solid var(--divider-color);
-      font-size: 0.7rem;
-      color: var(--secondary-text-color);
-      font-variant-numeric: tabular-nums;
-    }
+      /* On a wide card the room rows become two columns of quiet tiles. */
+      @container (min-width: 560px) {
+        .rooms {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 6px 12px;
+        }
 
-    .meta span {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
+        .room {
+          padding: 8px;
+          border-radius: 10px;
+          background: var(--secondary-background-color);
+        }
 
-    .meta svg {
-      width: 13px;
-      height: 13px;
-      fill: currentColor;
-      opacity: 0.85;
-    }
+        .room + .room {
+          border-top: 0;
+        }
+      }
 
-    /* The compact tile: one line of summary instead of the whole card. */
-    ha-card.compact {
-      padding: 10px 12px;
-    }
+      .problems {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
 
-    .c-head {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+      .problem {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(var(--c), 0.09);
+      }
 
-    .c-main {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
+      .problem-body {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
 
-    .c-title {
-      overflow: hidden;
-      font-size: 0.88rem;
-      font-weight: 500;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
+      .problem-title {
+        font-size: 0.82rem;
+        font-weight: 500;
+      }
 
-    .c-line {
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
-      min-width: 0;
-      margin-top: 2px;
-      font-size: 0.76rem;
-      color: var(--secondary-text-color);
-      white-space: nowrap;
-    }
+      .controls {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
 
-    .c-text {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+      .btn {
+        flex: 1 1 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--secondary-background-color);
+        color: var(--primary-text-color);
+        font: 500 0.84rem/1 inherit;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
 
-    .c-line .dot {
-      margin-right: 0;
-    }
+      .btn svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
 
-    .c-end {
-      flex: none;
-      white-space: nowrap;
-    }
+      .btn:hover {
+        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.12);
+      }
 
-    .c-state {
-      font-size: 0.76rem;
-      font-weight: 500;
-      color: rgb(var(--c));
-    }
+      .btn.is-on {
+        background: rgba(var(--rgb-orange-color, 255, 152, 0), 0.18);
+        color: rgb(var(--rgb-orange-color, 255, 152, 0));
+      }
 
-    .empty {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px;
-      border-radius: 10px;
-      background: var(--secondary-background-color);
-    }
+      .btn:disabled {
+        opacity: 0.38;
+        cursor: default;
+        background: var(--secondary-background-color);
+      }
 
-    .empty-title {
-      font-size: 0.86rem;
-      font-weight: 500;
-    }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--divider-color);
+        font-size: 0.7rem;
+        color: var(--secondary-text-color);
+        font-variant-numeric: tabular-nums;
+      }
 
-    .empty-sub {
-      margin-top: 2px;
-      font-size: 0.75rem;
-      color: var(--secondary-text-color);
-    }
-  `;
-	}
-	setConfig(config) {
-		if (typeof config !== "object" || config === null) throw new Error("Invalid configuration");
-		if (config.controller !== void 0 && typeof config.controller !== "string") throw new Error("\"controller\" must be a device id");
-		this.config = config;
-	}
-	/** The card finds the controller itself, so it works without configuration. */
-	static getStubConfig() {
-		return {};
-	}
-	static getConfigForm() {
-		return {
-			schema: [{
-				name: "controller",
-				selector: { device: { integration: PLATFORM } }
-			}, {
-				name: "compact",
-				selector: { boolean: {} }
-			}],
-			computeLabel: (schema) => schema.name === "controller" ? "Controller" : schema.name === "compact" ? "Compact tile" : void 0,
-			computeHelper: (schema) => schema.name === "controller" ? "Only needed when you run more than one heating controller." : schema.name === "compact" ? "One line instead of the full card, for a dashboard overview." : void 0
-		};
+      .meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .meta svg {
+        width: 13px;
+        height: 13px;
+        fill: currentColor;
+        opacity: 0.85;
+      }
+    `];
 	}
 	getCardSize() {
-		return this.config?.compact === true ? 1 : 4 + (this._view?.rooms.length ?? 0);
+		return 4 + (this._view?.rooms.length ?? 0);
 	}
 	getGridOptions() {
-		return this.config?.compact === true ? {
-			columns: 6,
-			min_columns: 3,
-			min_rows: 1
-		} : {
+		return {
 			columns: 6,
 			min_columns: 3,
 			min_rows: 2
 		};
 	}
-	willUpdate(changed) {
-		if (changed.has("hass") || changed.has("config")) this._view = this.hass === void 0 ? void 0 : buildView(this.hass, this.config ?? {});
-	}
 	render() {
 		if (this.hass === void 0) return A;
 		const view = this._view;
 		if (view === void 0) return b`<ha-card>
-        <div class="empty">
-          ${shape("alert", "amber")}
-          <div>
-            <div class="empty-title">Heating Controller not found</div>
-            <div class="empty-sub">
-              Set the integration up, or point this card at a controller in its settings.
-            </div>
-          </div>
-        </div>
+        ${emptyBlock("alert", "amber", "Heating Controller not found", "Set the integration up, or point this card at a controller in its settings.")}
       </ha-card>`;
-		if (this.config.compact === true) return this._compact(view);
 		return b`<ha-card>
       <div class="content">
         ${this._head(view)} ${this._boiler(view)} ${this._rooms(view)} ${this._problems(view)}
         ${this._controls(view)} ${this._meta(view)}
       </div>
     </ha-card>`;
-	}
-	/**
-	* A half-width tile: the boiler's state and how hard it runs, and one line that says what is
-	* going on — a problem if there is one, otherwise what the rooms are doing.
-	*/
-	_compact(view) {
-		const boiler = view.boiler;
-		const state = BOILER_STATE[boiler.state] ?? BOILER_STATE["unavailable"];
-		const problem = view.problems[0];
-		const summary = problem === void 0 ? this._roomsSummary(view) : {
-			text: `${problem.title}${view.problems.length > 1 ? ` +${view.problems.length - 1}` : ""}`,
-			tone: "red"
-		};
-		return b`<ha-card class="compact">
-      <div class="c-head">
-        ${shape(state?.icon ?? "radiator-off", state?.color ?? "grey", true)}
-        <div class="c-main">
-          <div class="c-title">${view.title}</div>
-          <div class="c-line" style="--c: ${color(summary.tone)}">
-            <span class="dot"></span><span class="c-text">${summary.text}</span>
-          </div>
-        </div>
-        <div class="c-end">
-          ${boiler.heating && boiler.output !== void 0 ? b`<span class="hero"
-                  ><b>${formatNumber(boiler.output, 0)}</b><small>%</small></span
-                >` : b`<span class="c-state" style="--c: ${color(state?.color ?? "grey")}"
-                  >${boiler.label}</span
-                >`}
-        </div>
-      </div>
-    </ha-card>`;
-	}
-	/** What the rooms are doing, in a few words, and how urgent that reads. */
-	_roomsSummary(view) {
-		const total = view.rooms.length;
-		if (total === 0) return {
-			text: "No rooms configured",
-			tone: "grey"
-		};
-		const heating = view.rooms.filter((room) => room.status === "served").length;
-		if (heating > 0) return {
-			text: `${heating} of ${total} heating`,
-			tone: "orange"
-		};
-		const waiting = view.rooms.filter((room) => room.status === "waiting_for_valve").length;
-		if (waiting > 0) return {
-			text: `${waiting} waiting for a valve`,
-			tone: "amber"
-		};
-		return {
-			text: `${total} rooms · all satisfied`,
-			tone: "green"
-		};
 	}
 	_head(view) {
 		const boiler = view.boiler;
@@ -1776,13 +1687,7 @@ var HeatingControllerCard = class extends i {
     </div>`;
 	}
 	_noRooms() {
-		return b`<div class="empty">
-      ${shape("radiator-off", "grey", true)}
-      <div>
-        <div class="empty-title">No rooms configured</div>
-        <div class="empty-sub">Add rooms in the integration.</div>
-      </div>
-    </div>`;
+		return emptyBlock("radiator-off", "grey", "No rooms configured", "Add rooms in the integration.");
 	}
 	_room(room) {
 		const status = ROOM_STATUS[room.status ?? ""] ?? {
@@ -1868,12 +1773,254 @@ var HeatingControllerCard = class extends i {
     </div>`;
 	}
 };
+// src/rooms.ts
+/**
+* A compact per-room list: which room is doing what, one line each.
+*
+* The dot carries the room's status colour, the right side the number that matters — how far the
+* room is below its target while it needs heat — or the status itself when no number applies.
+*/
+var NEEDS_HEAT = /* @__PURE__ */ new Set([
+	"served",
+	"waiting_for_valve",
+	"blocked"
+]);
+var HeatingControllerRooms = class extends HeatingCard {
+	static {
+		this.styles = [baseStyles, i$3`
+      ha-card {
+        padding: 10px 12px;
+      }
+
+      .rows {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .row {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        min-width: 0;
+        padding: 3px 0;
+        font-size: 0.8rem;
+      }
+
+      .row .dot {
+        margin-right: 0;
+      }
+
+      .name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      .value {
+        flex: none;
+        color: var(--secondary-text-color);
+        font-variant-numeric: tabular-nums;
+      }
+    `];
+	}
+	getCardSize() {
+		return Math.max(1, Math.ceil((this._view?.rooms.length ?? 0) / 2));
+	}
+	getGridOptions() {
+		return {
+			columns: 6,
+			min_columns: 3,
+			min_rows: 1
+		};
+	}
+	render() {
+		if (this.hass === void 0) return A;
+		const view = this._view;
+		if (view === void 0) return b`<ha-card>
+        ${emptyBlock("alert", "amber", "Heating Controller not found", "Set the integration up, or point this card at a controller in its settings.")}
+      </ha-card>`;
+		return b`<ha-card>
+      ${view.rooms.length === 0 ? emptyBlock("radiator-off", "grey", "No rooms configured", "Add rooms in the integration.") : b`<div class="rows">${view.rooms.map((room) => this._row(room))}</div>`}
+    </ha-card>`;
+	}
+	_row(room) {
+		const status = ROOM_STATUS[room.status ?? ""] ?? {
+			icon: "help-circle",
+			color: "grey"
+		};
+		const value = valueOf(room);
+		return b`<div class="row">
+      <span class="dot" style="--c: ${color(status.color)}"></span>
+      <span class="name">${room.name}</span>
+      ${value === "" ? A : b`<span class="value">${value}</span>`}
+    </div>`;
+	}
+};
+/** The number that matters for a room, or its status when no number applies. */
+function valueOf(room) {
+	if (room.overheating) return "Overheating";
+	if (NEEDS_HEAT.has(room.status ?? "") && room.errorK !== void 0 && room.errorK > 0) return `${formatNumber(room.errorK)} K`;
+	return room.label;
+}
+// src/tile.ts
+/**
+* The one-line tile: for a dashboard overview next to the light and switch cards.
+*
+* It carries the boiler's state, how hard it runs, and a single line that says what is going on.
+* The full reason does not fit at this width and belongs on the big card.
+*/
+var HeatingControllerTile = class extends HeatingCard {
+	static {
+		this.styles = [baseStyles, i$3`
+      ha-card {
+        padding: 10px 12px;
+      }
+
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .main {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      .title {
+        overflow: hidden;
+        font-size: 0.88rem;
+        font-weight: 500;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      .line {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        min-width: 0;
+        margin-top: 2px;
+        font-size: 0.76rem;
+        color: var(--secondary-text-color);
+        white-space: nowrap;
+      }
+
+      .line .dot {
+        margin-right: 0;
+      }
+
+      .text {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .end {
+        flex: none;
+        white-space: nowrap;
+      }
+
+      .state {
+        font-size: 0.76rem;
+        font-weight: 500;
+        color: rgb(var(--c));
+      }
+    `];
+	}
+	getCardSize() {
+		return 1;
+	}
+	getGridOptions() {
+		return {
+			columns: 6,
+			min_columns: 3,
+			min_rows: 1
+		};
+	}
+	render() {
+		if (this.hass === void 0) return A;
+		const view = this._view;
+		if (view === void 0) return b`<ha-card>
+        ${emptyBlock("alert", "amber", "Heating Controller not found", "Set the integration up, or point this card at a controller in its settings.")}
+      </ha-card>`;
+		const boiler = view.boiler;
+		const state = BOILER_STATE[boiler.state] ?? BOILER_STATE["unavailable"];
+		const problem = view.problems[0];
+		const summary = problem === void 0 ? roomsSummary(view) : {
+			text: `${problem.title}${view.problems.length > 1 ? ` +${view.problems.length - 1}` : ""}`,
+			tone: "red"
+		};
+		return b`<ha-card>
+      <div class="head">
+        ${shape(state?.icon ?? "radiator-off", state?.color ?? "grey", true)}
+        <div class="main">
+          <div class="title">${view.title}</div>
+          <div class="line" style="--c: ${color(summary.tone)}">
+            <span class="dot"></span><span class="text">${summary.text}</span>
+          </div>
+        </div>
+        <div class="end">
+          ${boiler.heating && boiler.output !== void 0 ? b`<span class="hero"
+                  ><b>${formatNumber(boiler.output, 0)}</b><small>%</small></span
+                >` : b`<span class="state" style="--c: ${color(state?.color ?? "grey")}"
+                  >${boiler.label}</span
+                >`}
+        </div>
+      </div>
+    </ha-card>`;
+	}
+};
+/** What the rooms are doing, in a few words, and how urgent that reads. */
+function roomsSummary(view) {
+	const total = view.rooms.length;
+	if (total === 0) return {
+		text: "No rooms configured",
+		tone: "grey"
+	};
+	const heating = view.rooms.filter((room) => room.status === "served").length;
+	if (heating > 0) return {
+		text: `${heating} of ${total} heating`,
+		tone: "orange"
+	};
+	const waiting = view.rooms.filter((room) => room.status === "waiting_for_valve").length;
+	if (waiting > 0) return {
+		text: `${waiting} waiting for a valve`,
+		tone: "amber"
+	};
+	return {
+		text: `${total} rooms · all satisfied`,
+		tone: "green"
+	};
+}
 // src/index.ts
-if (customElements.get("heating-controller-card") === void 0) customElements.define("heating-controller-card", HeatingControllerCard);
+var CARDS = [
+	{
+		tag: "heating-controller-card",
+		element: HeatingControllerCard,
+		name: "Heating Controller",
+		description: "What the heating is doing and why: boiler state with its reason, load, output, rooms and problems."
+	},
+	{
+		tag: "heating-controller-tile",
+		element: HeatingControllerTile,
+		name: "Heating Controller Tile",
+		description: "One line: the state, the output and what is going on. For a dashboard overview."
+	},
+	{
+		tag: "heating-controller-rooms",
+		element: HeatingControllerRooms,
+		name: "Heating Controller Rooms",
+		description: "One line per room, with the gap it is missing or its status."
+	}
+];
+for (const card of CARDS) if (customElements.get(card.tag) === void 0) customElements.define(card.tag, card.element);
 window.customCards = window.customCards ?? [];
-if (!window.customCards.some((card) => card.type === "heating-controller-card")) window.customCards.push({
-	type: "heating-controller-card",
-	name: "Heating Controller",
-	description: "What the heating is doing and why: boiler state with its reason, load, output, rooms and problems.",
+for (const card of CARDS) if (!window.customCards.some((entry) => entry.type === card.tag)) window.customCards.push({
+	type: card.tag,
+	name: card.name,
+	description: card.description,
 	preview: true
 });

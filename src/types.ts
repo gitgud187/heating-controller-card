@@ -52,6 +52,4 @@ export interface HeatingControllerCardConfig {
   type?: string;
   /** Device id of the controller; only needed when the house has more than one. */
   controller?: string;
-  /** A one-line tile instead of the full card. */
-  compact?: boolean;
 }
