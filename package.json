@@ -1,6 +1,6 @@
 {
   "name": "heating-controller-card",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Dashboard card for the heating-controller Home Assistant integration",
   "type": "module",
   "license": "MIT",

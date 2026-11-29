@@ -146,6 +146,29 @@ function roomOf(hass: HomeAssistant, room: Controller['rooms'][number]): Room {
 }
 
 /** The controller as the card shows it, or `undefined` when the integration is not set up. */
+/**
+ * The problems the integration has reported: those that lasted its problem delay, the same set
+ * as its repair issues. A restart or a sensor dropping out for a moment never shows up here.
+ * `undefined` when the integration does not publish them.
+ */
+function reportedProblems(hass: HomeAssistant, controller: Controller): Problem[] | undefined {
+  const list = stateOf(hass, controller.entities.boiler)?.attributes['problems'];
+  if (!Array.isArray(list)) {
+    return undefined;
+  }
+  return list.flatMap((item: unknown): Problem[] => {
+    if (typeof item !== 'object' || item === null) {
+      return [];
+    }
+    const { kind, room, message } = item as Record<string, unknown>;
+    if (typeof message !== 'string') {
+      return [];
+    }
+    const id = [kind, room].filter((part) => typeof part === 'string').join(':');
+    return [{ id: id === '' ? message : id, title: message }];
+  });
+}
+
 export function buildView(
   hass: HomeAssistant,
   config: HeatingControllerCardConfig,
@@ -158,6 +181,18 @@ export function buildView(
   const boiler = boilerOf(hass, controller);
   const rooms = controller.rooms.map((room) => roomOf(hass, room));
 
+  const reported = reportedProblems(hass, controller);
+  if (reported !== undefined) {
+    return {
+      title: controller.name,
+      boiler,
+      rooms,
+      problems: reported,
+      entities: controller.entities,
+    };
+  }
+
+  // An integration before 0.2.6 does not say which problems it reported; derive them.
   const problems: Problem[] = [];
   if (boiler.state === 'unavailable') {
     problems.push({ id: `${controller.id}:boiler`, title: 'Boiler unavailable' });

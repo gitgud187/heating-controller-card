@@ -152,4 +152,29 @@ describe('buildView', () => {
   it('returns nothing without a controller', () => {
     expect(buildView(makeHass({ boiler: null }), {})).toBeUndefined();
   });
+
+  it('shows only the problems the integration reported', () => {
+    const hass = makeHass({
+      rooms: [{ id: 'bedroom', name: 'Bedroom', status: 'thermostat_invalid' }],
+      problems: [],
+    });
+    expect(buildView(hass, {})?.problems).toEqual([]);
+
+    const reported = makeHass({
+      rooms: [{ id: 'bedroom', name: 'Bedroom', status: 'wall_invalid' }],
+      problems: [
+        {
+          kind: 'wall_invalid',
+          room: 'Bedroom',
+          message: 'Bedroom: wall sensor unavailable or stale, room left out',
+        },
+      ],
+    });
+    expect(buildView(reported, {})?.problems).toEqual([
+      {
+        id: 'wall_invalid:Bedroom',
+        title: 'Bedroom: wall sensor unavailable or stale, room left out',
+      },
+    ]);
+  });
 });

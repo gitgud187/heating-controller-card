@@ -32,6 +32,8 @@ export interface RoomSpec {
 export interface Spec {
   boiler?: string | null;
   reason?: { code: string; message: string } | null;
+  /** The problems the integration reported (0.2.6+); left out, the card derives them. */
+  problems?: { kind: string; room: string | null; message: string }[];
   load?: number | null;
   startLoad?: number;
   stopLoad?: number;
@@ -100,6 +102,7 @@ export function makeHass(spec: Spec = {}): HomeAssistant {
           reason: spec.reason?.code ?? 'running_load',
           message: spec.reason?.message ?? 'running: load 7.2 ≥ 1.5 m²·K',
         }),
+    ...(spec.problems === undefined ? {} : { problems: spec.problems }),
   });
   add(
     CONTROLLER,

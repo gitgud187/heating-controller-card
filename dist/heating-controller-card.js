@@ -944,11 +944,38 @@ function roomOf(hass, room) {
 	};
 }
 /** The controller as the card shows it, or `undefined` when the integration is not set up. */
+/**
+* The problems the integration has reported: those that lasted its problem delay, the same set
+* as its repair issues. A restart or a sensor dropping out for a moment never shows up here.
+* `undefined` when the integration does not publish them.
+*/
+function reportedProblems(hass, controller) {
+	const list = stateOf(hass, controller.entities.boiler)?.attributes["problems"];
+	if (!Array.isArray(list)) return;
+	return list.flatMap((item) => {
+		if (typeof item !== "object" || item === null) return [];
+		const { kind, room, message } = item;
+		if (typeof message !== "string") return [];
+		const id = [kind, room].filter((part) => typeof part === "string").join(":");
+		return [{
+			id: id === "" ? message : id,
+			title: message
+		}];
+	});
+}
 function buildView(hass, config) {
 	const controller = discover(hass, config);
 	if (controller === void 0) return;
 	const boiler = boilerOf(hass, controller);
 	const rooms = controller.rooms.map((room) => roomOf(hass, room));
+	const reported = reportedProblems(hass, controller);
+	if (reported !== void 0) return {
+		title: controller.name,
+		boiler,
+		rooms,
+		problems: reported,
+		entities: controller.entities
+	};
 	const problems = [];
 	if (boiler.state === "unavailable") problems.push({
 		id: `${controller.id}:boiler`,
@@ -1610,6 +1637,16 @@ var HeatingControllerCard = class extends HeatingCard {
         padding: 12px;
       }
 
+      /*
+       * Its rows are "auto": the content sets the height (rounded up to whole rows in updated()).
+       * Filling 100% of the cell, as the fixed-size cards do, would keep the cell at its old
+       * height and let a longer card run over the cards below it.
+       */
+      :host([layout='grid']),
+      :host([layout='grid']) ha-card {
+        height: auto;
+      }
+
       .content {
         container-type: inline-size;
       }
@@ -1931,29 +1968,34 @@ var HeatingControllerCard = class extends HeatingCard {
         }
       }
 
+      /* One tinted box, a line per problem: they need to be seen, not to take the card over. */
       .problems {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 4px;
+        padding: 8px 10px;
+        border-radius: var(--mush-control-border-radius, 12px);
+        background: rgba(var(--rgb-red-color, 244, 67, 54), 0.1);
       }
 
       .problem {
         display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 10px;
-        border-radius: var(--mush-control-border-radius, 12px);
-        background: rgba(var(--c), 0.09);
+        align-items: baseline;
+        gap: 6px;
+        min-width: 0;
+        font-size: 0.8rem;
       }
 
-      .problem-body {
-        flex: 1 1 auto;
-        min-width: 0;
+      .problem .dot {
+        flex: none;
+        margin-right: 0;
       }
 
       .problem-title {
-        font-size: 0.82rem;
-        font-weight: 500;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
       }
 
       .controls {
@@ -2326,19 +2368,11 @@ var HeatingControllerCard = class extends HeatingCard {
 	}
 	_problems(view) {
 		if (view.problems.length === 0) return A;
-		return b`<div class="section">
-      <div class="section-head">
-        <span class="section-title">Problems</span>
-        <span class="section-note">${view.problems.length}</span>
-      </div>
-      <div class="problems">
-        ${view.problems.map((problem) => b`<div class="problem" style="--c: ${color("red")}">
-              ${shape("alert-circle", "red", true)}
-              <div class="problem-body">
-                <div class="problem-title">${problem.title}</div>
-              </div>
-            </div>`)}
-      </div>
+		return b`<div class="section problems" role="list" aria-label="Problems">
+      ${view.problems.map((problem) => b`<div class="problem" role="listitem" title=${problem.title}>
+            <span class="dot" style="--c: ${color("red")}"></span
+            ><span class="problem-title">${problem.title}</span>
+          </div>`)}
     </div>`;
 	}
 	_controls(view) {
