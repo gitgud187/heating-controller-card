@@ -12,6 +12,7 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import { configForm, HeatingCard, rowsFor } from './base-card';
 import type { GridOptions } from './base-card';
 import { actionsSchema, boilerActions, roomActions } from './actions';
+import type { Actions } from './actions';
 import { baseStyles } from './base-styles';
 import { loadLine } from './summary';
 import { formatMinutes, formatNumber } from './format';
@@ -21,6 +22,13 @@ import type { CardView, Room } from './view';
 
 /** At most this much extra padding above and below each room, in px. */
 const MAX_ROOM_EXTRA = 8;
+
+/** A tap on a plant problem opens Home Assistant's repairs, where the integration's issues are. */
+const REPAIRS: Actions = {
+  tap_action: { action: 'navigate', navigation_path: '/config/repairs' },
+  hold_action: { action: 'none' },
+  double_tap_action: { action: 'none' },
+};
 
 /** A stepper sends its target this long after the last press, as Mushroom's climate card does. */
 const STEPPER_DELAY_MS = 2000;
@@ -154,9 +162,29 @@ export class HeatingControllerCard extends HeatingCard {
       }
 
       /* The load shares the legend's line, pushed to its end. */
+      /* Shrinks rather than wraps, so the line keeps its height whatever it says. */
       .output-legend .load {
+        flex: 0 1 auto;
+        min-width: 0;
         margin-left: auto;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
         font-variant-numeric: tabular-nums;
+      }
+
+      .output-legend .problem {
+        display: inline-block;
+        color: rgb(var(--rgb-red-color, 244, 67, 54));
+        font-weight: 500;
+      }
+
+      .output-legend .problem svg {
+        width: 12px;
+        height: 12px;
+        margin-right: 4px;
+        vertical-align: -2px;
+        fill: currentColor;
       }
 
       .output-legend {
@@ -364,36 +392,6 @@ export class HeatingControllerCard extends HeatingCard {
         }
       }
 
-      /* One tinted box, a line per problem: they need to be seen, not to take the card over. */
-      .problems {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 8px 10px;
-        border-radius: var(--mush-control-border-radius, 12px);
-        background: rgba(var(--rgb-red-color, 244, 67, 54), 0.1);
-      }
-
-      .problem {
-        display: flex;
-        align-items: baseline;
-        gap: 6px;
-        min-width: 0;
-        font-size: 0.8rem;
-      }
-
-      .problem .dot {
-        flex: none;
-        margin-right: 0;
-      }
-
-      .problem-title {
-        min-width: 0;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-      }
-
       .controls {
         display: flex;
         gap: 8px;
@@ -575,8 +573,8 @@ export class HeatingControllerCard extends HeatingCard {
 
     return html`<ha-card>
       <div class="content">
-        ${this._head(view)} ${this._boiler(view)} ${this._rooms(view)} ${this._problems(view)}
-        ${this._controls(view)} ${this._meta(view)}
+        ${this._head(view)} ${this._boiler(view)} ${this._rooms(view)} ${this._controls(view)}
+        ${this._meta(view)}
       </div>
     </ha-card>`;
   }
@@ -636,14 +634,46 @@ export class HeatingControllerCard extends HeatingCard {
     return html`<div class="section">${this._output(view)}</div>`;
   }
 
+  /**
+   * The end of the legend line: the load with its next threshold, or, while the plant has a
+   * problem (boiler, outdoor sensor, lockout), that problem in red. Room problems show in their
+   * room. Either way it is one line, so a problem never changes the card's height.
+   */
+  private _status(view: CardView): TemplateResult | typeof nothing {
+    const plant = view.problems.filter((problem) => problem.room === undefined);
+    const first = plant[0];
+    if (first === undefined) {
+      const line = loadLine(view);
+      return line === undefined ? nothing : html`<span class="load">${line}</span>`;
+    }
+    const more = plant.length > 1 ? ` +${plant.length - 1}` : '';
+    const gesture = this.gesture('problems', undefined, REPAIRS);
+    return html`<span
+      class="load problem actionable"
+      role="button"
+      tabindex="0"
+      title=${plant.map((problem) => problem.title).join('\n')}
+      @pointerdown=${gesture.down}
+      @pointermove=${gesture.move}
+      @pointercancel=${gesture.cancel}
+      @pointerleave=${gesture.cancel}
+      @click=${gesture.click}
+      @keydown=${gesture.key}
+      @contextmenu=${gesture.menu}
+      >${icon('alert-circle')}${first.title}${more}</span
+    >`;
+  }
+
   /** The value itself stands large in the head; here only the bar and what it is made of. */
   private _output(view: CardView): TemplateResult | typeof nothing {
     const { output, base, proportional, integral, heating } = view.boiler;
-    const line = loadLine(view);
+    const line = this._status(view);
     if (output === undefined) {
-      return line === undefined
-        ? nothing
-        : html`<div class="output-legend"><span class="load">${line}</span></div>`;
+      // An empty bar rather than none, so the card keeps its height without an output value.
+      return html`<div class="metric">
+        <div class="output-stack"></div>
+        ${line === nothing ? nothing : html`<div class="output-legend">${line}</div>`}
+      </div>`;
     }
     const value = heating ? output : 0;
     const terms =
@@ -688,7 +718,7 @@ export class HeatingControllerCard extends HeatingCard {
                 >`
             : nothing
         }
-        ${line === undefined ? nothing : html`<span class="load">${line}</span>`}
+        ${line}
       </div>
     </div>`;
   }
@@ -877,21 +907,6 @@ export class HeatingControllerCard extends HeatingCard {
       return '';
     }
     return room.valveOpen ? 'Open' : 'Closed';
-  }
-
-  private _problems(view: CardView): TemplateResult | typeof nothing {
-    if (view.problems.length === 0) {
-      return nothing;
-    }
-    return html`<div class="section problems" role="list" aria-label="Problems">
-      ${view.problems.map(
-        (problem) =>
-          html`<div class="problem" role="listitem" title=${problem.title}>
-            <span class="dot" style="--c: ${color('red')}"></span
-            ><span class="problem-title">${problem.title}</span>
-          </div>`,
-      )}
-    </div>`;
   }
 
   private _controls(view: CardView): TemplateResult {

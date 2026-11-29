@@ -959,7 +959,8 @@ function reportedProblems(hass, controller) {
 		const id = [kind, room].filter((part) => typeof part === "string").join(":");
 		return [{
 			id: id === "" ? message : id,
-			title: message
+			title: message,
+			...typeof room === "string" && room !== "" ? { room } : {}
 		}];
 	});
 }
@@ -984,11 +985,13 @@ function buildView(hass, config) {
 	for (const room of rooms) {
 		if (room.problem) problems.push({
 			id: room.id,
-			title: `${room.name}: ${room.label}`
+			title: `${room.name}: ${room.label}`,
+			room: room.name
 		});
 		if (room.overheating) problems.push({
 			id: `${room.id}:overheating`,
-			title: `${room.name}: Overheating`
+			title: `${room.name}: Overheating`,
+			room: room.name
 		});
 	}
 	return {
@@ -1613,6 +1616,15 @@ var HeatingControllerBoiler = class extends HeatingCard {
 */
 /** At most this much extra padding above and below each room, in px. */
 var MAX_ROOM_EXTRA = 8;
+/** A tap on a plant problem opens Home Assistant's repairs, where the integration's issues are. */
+var REPAIRS = {
+	tap_action: {
+		action: "navigate",
+		navigation_path: "/config/repairs"
+	},
+	hold_action: { action: "none" },
+	double_tap_action: { action: "none" }
+};
 /** A stepper sends its target this long after the last press, as Mushroom's climate card does. */
 var STEPPER_DELAY_MS = 2e3;
 var HeatingControllerCard = class extends HeatingCard {
@@ -1758,9 +1770,29 @@ var HeatingControllerCard = class extends HeatingCard {
       }
 
       /* The load shares the legend's line, pushed to its end. */
+      /* Shrinks rather than wraps, so the line keeps its height whatever it says. */
       .output-legend .load {
+        flex: 0 1 auto;
+        min-width: 0;
         margin-left: auto;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
         font-variant-numeric: tabular-nums;
+      }
+
+      .output-legend .problem {
+        display: inline-block;
+        color: rgb(var(--rgb-red-color, 244, 67, 54));
+        font-weight: 500;
+      }
+
+      .output-legend .problem svg {
+        width: 12px;
+        height: 12px;
+        margin-right: 4px;
+        vertical-align: -2px;
+        fill: currentColor;
       }
 
       .output-legend {
@@ -1968,36 +2000,6 @@ var HeatingControllerCard = class extends HeatingCard {
         }
       }
 
-      /* One tinted box, a line per problem: they need to be seen, not to take the card over. */
-      .problems {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 8px 10px;
-        border-radius: var(--mush-control-border-radius, 12px);
-        background: rgba(var(--rgb-red-color, 244, 67, 54), 0.1);
-      }
-
-      .problem {
-        display: flex;
-        align-items: baseline;
-        gap: 6px;
-        min-width: 0;
-        font-size: 0.8rem;
-      }
-
-      .problem .dot {
-        flex: none;
-        margin-right: 0;
-      }
-
-      .problem-title {
-        min-width: 0;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-      }
-
       .controls {
         display: flex;
         gap: 8px;
@@ -2148,8 +2150,8 @@ var HeatingControllerCard = class extends HeatingCard {
       </ha-card>`;
 		return b`<ha-card>
       <div class="content">
-        ${this._head(view)} ${this._boiler(view)} ${this._rooms(view)} ${this._problems(view)}
-        ${this._controls(view)} ${this._meta(view)}
+        ${this._head(view)} ${this._boiler(view)} ${this._rooms(view)} ${this._controls(view)}
+        ${this._meta(view)}
       </div>
     </ha-card>`;
 	}
@@ -2197,11 +2199,43 @@ var HeatingControllerCard = class extends HeatingCard {
 	_boiler(view) {
 		return b`<div class="section">${this._output(view)}</div>`;
 	}
+	/**
+	* The end of the legend line: the load with its next threshold, or, while the plant has a
+	* problem (boiler, outdoor sensor, lockout), that problem in red. Room problems show in their
+	* room. Either way it is one line, so a problem never changes the card's height.
+	*/
+	_status(view) {
+		const plant = view.problems.filter((problem) => problem.room === void 0);
+		const first = plant[0];
+		if (first === void 0) {
+			const line = loadLine(view);
+			return line === void 0 ? A : b`<span class="load">${line}</span>`;
+		}
+		const more = plant.length > 1 ? ` +${plant.length - 1}` : "";
+		const gesture = this.gesture("problems", void 0, REPAIRS);
+		return b`<span
+      class="load problem actionable"
+      role="button"
+      tabindex="0"
+      title=${plant.map((problem) => problem.title).join("\n")}
+      @pointerdown=${gesture.down}
+      @pointermove=${gesture.move}
+      @pointercancel=${gesture.cancel}
+      @pointerleave=${gesture.cancel}
+      @click=${gesture.click}
+      @keydown=${gesture.key}
+      @contextmenu=${gesture.menu}
+      >${icon("alert-circle")}${first.title}${more}</span
+    >`;
+	}
 	/** The value itself stands large in the head; here only the bar and what it is made of. */
 	_output(view) {
 		const { output, base, proportional, integral, heating } = view.boiler;
-		const line = loadLine(view);
-		if (output === void 0) return line === void 0 ? A : b`<div class="output-legend"><span class="load">${line}</span></div>`;
+		const line = this._status(view);
+		if (output === void 0) return b`<div class="metric">
+        <div class="output-stack"></div>
+        ${line === A ? A : b`<div class="output-legend">${line}</div>`}
+      </div>`;
 		const value = heating ? output : 0;
 		const terms = heating && base !== void 0 && proportional !== void 0 && integral !== void 0;
 		/**
@@ -2235,7 +2269,7 @@ var HeatingControllerCard = class extends HeatingCard {
                   ><i class="swatch" style="--d: rgb(${color("purple")})"></i>I
                   <b>${integral > 0 ? "+" : ""}${formatNumber(integral)}</b></span
                 >` : A}
-        ${line === void 0 ? A : b`<span class="load">${line}</span>`}
+        ${line}
       </div>
     </div>`;
 	}
@@ -2365,15 +2399,6 @@ var HeatingControllerCard = class extends HeatingCard {
 		if (room.valvePosition !== void 0) return `${Math.round(room.valvePosition)} %`;
 		if (!room.valveKnown) return "";
 		return room.valveOpen ? "Open" : "Closed";
-	}
-	_problems(view) {
-		if (view.problems.length === 0) return A;
-		return b`<div class="section problems" role="list" aria-label="Problems">
-      ${view.problems.map((problem) => b`<div class="problem" role="listitem" title=${problem.title}>
-            <span class="dot" style="--c: ${color("red")}"></span
-            ><span class="problem-title">${problem.title}</span>
-          </div>`)}
-    </div>`;
 	}
 	_controls(view) {
 		const entities = view.entities;

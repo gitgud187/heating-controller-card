@@ -336,4 +336,53 @@ describe('HeatingControllerCard', () => {
     await card.updateComplete;
     expect(card.getAttribute('layout')).toBe('grid');
   });
+
+  it('puts a plant problem in the load line instead of a list', async () => {
+    const card = mount({
+      problems: [
+        { kind: 'outdoor_unavailable', room: null, message: 'Outdoor temperature unavailable' },
+        { kind: 'wall_invalid', room: 'Bedroom', message: 'Bedroom: wall sensor unavailable' },
+      ],
+    });
+    await card.updateComplete;
+
+    const line = card.shadowRoot?.querySelector('.output-legend .problem');
+    expect(line?.textContent?.trim()).toBe('Outdoor temperature unavailable');
+    expect(card.shadowRoot?.textContent).not.toContain('Load 7.2');
+    expect(card.shadowRoot?.querySelector('.problems')).toBeNull();
+
+    const actions = vi.fn();
+    card.addEventListener('hass-action', actions);
+    (line as HTMLElement | null)?.click();
+    expect((actions.mock.calls[0]?.[0] as CustomEvent).detail).toMatchObject({
+      action: 'tap',
+      config: { tap_action: { action: 'navigate', navigation_path: '/config/repairs' } },
+    });
+  });
+
+  it('keeps the load line while only rooms have problems', async () => {
+    const card = mount({
+      problems: [
+        { kind: 'wall_invalid', room: 'Bedroom', message: 'Bedroom: wall sensor unavailable' },
+      ],
+    });
+    await card.updateComplete;
+
+    expect(card.shadowRoot?.querySelector('.output-legend .problem')).toBeNull();
+    expect(card.shadowRoot?.textContent).toContain('Load 7.2 m²·K');
+  });
+
+  it('counts further plant problems', async () => {
+    const card = mount({
+      problems: [
+        { kind: 'outdoor_unavailable', room: null, message: 'Outdoor temperature unavailable' },
+        { kind: 'lockout', room: null, message: 'Boiler locked out' },
+      ],
+    });
+    await card.updateComplete;
+
+    expect(card.shadowRoot?.querySelector('.output-legend .problem')?.textContent?.trim()).toBe(
+      'Outdoor temperature unavailable +1',
+    );
+  });
 });

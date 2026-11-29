@@ -174,6 +174,7 @@ describe('buildView', () => {
       {
         id: 'wall_invalid:Bedroom',
         title: 'Bedroom: wall sensor unavailable or stale, room left out',
+        room: 'Bedroom',
       },
     ]);
   });

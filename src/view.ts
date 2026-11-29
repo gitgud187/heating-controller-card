@@ -58,6 +58,8 @@ export interface Room {
 export interface Problem {
   id: string;
   title: string;
+  /** The room it concerns; none for a problem of the plant (boiler, outdoor sensor, lockout). */
+  room?: string;
 }
 
 export interface CardView {
@@ -165,7 +167,13 @@ function reportedProblems(hass: HomeAssistant, controller: Controller): Problem[
       return [];
     }
     const id = [kind, room].filter((part) => typeof part === 'string').join(':');
-    return [{ id: id === '' ? message : id, title: message }];
+    return [
+      {
+        id: id === '' ? message : id,
+        title: message,
+        ...(typeof room === 'string' && room !== '' ? { room } : {}),
+      },
+    ];
   });
 }
 
@@ -199,10 +207,14 @@ export function buildView(
   }
   for (const room of rooms) {
     if (room.problem) {
-      problems.push({ id: room.id, title: `${room.name}: ${room.label}` });
+      problems.push({ id: room.id, title: `${room.name}: ${room.label}`, room: room.name });
     }
     if (room.overheating) {
-      problems.push({ id: `${room.id}:overheating`, title: `${room.name}: Overheating` });
+      problems.push({
+        id: `${room.id}:overheating`,
+        title: `${room.name}: Overheating`,
+        room: room.name,
+      });
     }
   }
 
