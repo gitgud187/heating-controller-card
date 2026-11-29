@@ -1,3 +1,4 @@
+import { HeatingControllerBoiler } from './boiler';
 import { HeatingControllerCard } from './card';
 import { HeatingControllerRooms } from './rooms';
 import { HeatingControllerTile } from './tile';
@@ -28,6 +29,12 @@ const CARDS: CardDefinition[] = [
     element: HeatingControllerRooms,
     name: 'Heating Controller Rooms',
     description: 'One line per room, with the gap it is missing or its status.',
+  },
+  {
+    tag: 'heating-controller-boiler',
+    element: HeatingControllerBoiler,
+    name: 'Heating Controller Boiler',
+    description: 'The boiler alone: why it runs, the load against its thresholds and the output.',
   },
 ];
 

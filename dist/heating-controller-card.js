@@ -952,6 +952,34 @@ var baseStyles = i$3`
     vertical-align: 1px;
   }
 `;
+// src/summary.ts
+/**
+* What the rooms are doing, in a few words, and how urgent that reads.
+*
+* A fraction rather than "2 of 4": the small cards are narrow, and "2/4 heating" says the same.
+*/
+function roomsSummary(view) {
+	const total = view.rooms.length;
+	if (total === 0) return {
+		text: "No rooms configured",
+		tone: "grey"
+	};
+	const heating = view.rooms.filter((room) => room.status === "served").length;
+	if (heating > 0) return {
+		text: `${heating}/${total} heating`,
+		tone: "orange"
+	};
+	const waiting = view.rooms.filter((room) => room.status === "waiting_for_valve").length;
+	if (waiting > 0) return {
+		text: `${waiting}/${total} waiting`,
+		tone: "amber"
+	};
+	const satisfied = view.rooms.filter((room) => room.status === "satisfied").length;
+	return {
+		text: `${satisfied}/${total} satisfied`,
+		tone: satisfied === total ? "green" : "grey"
+	};
+}
 // src/icons.ts
 /**
 * The icons the card draws, as path data.
@@ -1106,6 +1134,176 @@ var REASON_COLORS = {
 	max_run: "red",
 	no_progress: "red",
 	boiler_unavailable: "red"
+};
+// src/boiler.ts
+/**
+* The boiler card: what the boiler is doing and why, how much load it is working against, and how
+* many rooms are behind it — the question the full card answers with rooms and problems as well.
+*/
+var HeatingControllerBoiler = class extends HeatingCard {
+	static {
+		this.styles = [baseStyles, i$3`
+      ha-card {
+        padding: 10px 12px;
+      }
+
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .title {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 0.88rem;
+        font-weight: 500;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      .reason {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin-top: 6px;
+        font-size: 0.78rem;
+      }
+
+      .reason .dot {
+        margin-right: 0;
+      }
+
+      .text {
+        display: -webkit-box;
+        overflow: hidden;
+        color: var(--primary-text-color);
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+
+      .end {
+        flex: none;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .summary {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.7rem;
+        color: rgb(var(--c));
+      }
+
+      .bar {
+        position: relative;
+        height: 10px;
+        margin: 10px 0 0;
+        border-radius: 5px;
+        background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.18);
+      }
+
+      .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 5px;
+      }
+
+      .fill.high {
+        background: rgb(var(--rgb-orange-color, 255, 152, 0));
+      }
+
+      .fill.low {
+        background: rgb(var(--rgb-amber-color, 255, 193, 7));
+      }
+
+      .fill.none {
+        background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.55);
+      }
+
+      .tick {
+        position: absolute;
+        top: -4px;
+        bottom: -4px;
+        width: 2px;
+        border-radius: 2px;
+        background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.55);
+      }
+
+      .foot {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 5px;
+        font-size: 0.68rem;
+        color: var(--secondary-text-color);
+        font-variant-numeric: tabular-nums;
+      }
+    `];
+	}
+	getCardSize() {
+		return 2;
+	}
+	getGridOptions() {
+		return {
+			columns: 6,
+			min_columns: 3,
+			min_rows: 2
+		};
+	}
+	render() {
+		if (this.hass === void 0) return A;
+		const view = this._view;
+		if (view === void 0) return b`<ha-card>
+        ${emptyBlock("alert", "amber", "Heating Controller not found", "Set the integration up, or point this card at a controller in its settings.")}
+      </ha-card>`;
+		const boiler = view.boiler;
+		const state = BOILER_STATE[boiler.state] ?? BOILER_STATE["unavailable"];
+		const problem = view.problems[0];
+		const summary = problem === void 0 ? roomsSummary(view) : {
+			text: `${problem.title}${view.problems.length > 1 ? ` +${view.problems.length - 1}` : ""}`,
+			tone: "red"
+		};
+		const reasonTone = boiler.reason === void 0 ? "grey" : REASON_COLORS[boiler.reason.code] ?? "grey";
+		return b`<ha-card>
+      <div class="head">
+        ${shape(state?.icon ?? "radiator-off", state?.color ?? "grey", true)}
+        <div class="title">${view.title}</div>
+        <div class="end">
+          ${boiler.heating && boiler.output !== void 0 ? b`<span class="hero"
+                  ><b>${formatNumber(boiler.output, 0)}</b><small>%</small></span
+                >` : b`<span class="chip" style="--c: ${color(state?.color ?? "grey")}"
+                  >${icon(state?.icon ?? "radiator-off")}${boiler.label}</span
+                >`}
+          <span class="summary" style="--c: ${color(summary.tone)}">${summary.text}</span>
+        </div>
+      </div>
+      <div class="reason" style="--c: ${color(reasonTone)}">
+        <span class="dot"></span><span class="text">${boiler.reason?.message ?? boiler.label}</span>
+      </div>
+      ${this._load(view)}</ha-card
+    >`;
+	}
+	_load(view) {
+		const { load, startLoad, stopLoad } = view.boiler;
+		if (load === void 0) return b`<div class="foot"><span></span></div>`;
+		const scale = Math.max(8, Math.ceil(load * 1.1));
+		const width = Math.min(100, Math.max(0, load / scale * 100));
+		const position = (value) => Math.min(100, Math.max(0, value / scale * 100));
+		const tone = startLoad !== void 0 || stopLoad !== void 0 ? startLoad !== void 0 && load >= startLoad ? "high" : stopLoad !== void 0 && load >= stopLoad ? "low" : "none" : view.boiler.heating ? "high" : "none";
+		const marks = [stopLoad === void 0 ? "" : `Stop ${formatNumber(stopLoad)}`, startLoad === void 0 ? "" : `Start ${formatNumber(startLoad)}`].filter((part) => part !== "").join(" · ");
+		return b`<div class="bar">
+        <span class="fill ${tone}" style="width: ${width}%"></span>
+        ${stopLoad === void 0 ? A : b`<span class="tick" style="left: ${position(stopLoad)}%"></span>`}
+        ${startLoad === void 0 ? A : b`<span class="tick" style="left: ${position(startLoad)}%"></span>`}
+      </div>
+      <div class="foot">
+        <span>${marks}</span>
+        <span>${formatNumber(load)} m²·K</span>
+      </div>`;
+	}
 };
 // src/card.ts
 /**
@@ -1973,28 +2171,6 @@ var HeatingControllerTile = class extends HeatingCard {
     </ha-card>`;
 	}
 };
-/** What the rooms are doing, in a few words, and how urgent that reads. */
-function roomsSummary(view) {
-	const total = view.rooms.length;
-	if (total === 0) return {
-		text: "No rooms configured",
-		tone: "grey"
-	};
-	const heating = view.rooms.filter((room) => room.status === "served").length;
-	if (heating > 0) return {
-		text: `${heating} of ${total} heating`,
-		tone: "orange"
-	};
-	const waiting = view.rooms.filter((room) => room.status === "waiting_for_valve").length;
-	if (waiting > 0) return {
-		text: `${waiting} waiting for a valve`,
-		tone: "amber"
-	};
-	return {
-		text: `${total} rooms · all satisfied`,
-		tone: "green"
-	};
-}
 // src/index.ts
 var CARDS = [
 	{
@@ -2014,6 +2190,12 @@ var CARDS = [
 		element: HeatingControllerRooms,
 		name: "Heating Controller Rooms",
 		description: "One line per room, with the gap it is missing or its status."
+	},
+	{
+		tag: "heating-controller-boiler",
+		element: HeatingControllerBoiler,
+		name: "Heating Controller Boiler",
+		description: "The boiler alone: why it runs, the load against its thresholds and the output."
 	}
 ];
 for (const card of CARDS) if (customElements.get(card.tag) === void 0) customElements.define(card.tag, card.element);

@@ -13,7 +13,7 @@ import { baseStyles } from './base-styles';
 import { formatNumber } from './format';
 import { BOILER_STATE, color, emptyBlock, shape } from './ui';
 import type { ColorName } from './ui';
-import type { CardView } from './view';
+import { roomsSummary } from './summary';
 
 export class HeatingControllerTile extends HeatingCard {
   static override styles = [
@@ -134,21 +134,4 @@ export class HeatingControllerTile extends HeatingCard {
       </div>
     </ha-card>`;
   }
-}
-
-/** What the rooms are doing, in a few words, and how urgent that reads. */
-export function roomsSummary(view: CardView): { text: string; tone: ColorName } {
-  const total = view.rooms.length;
-  if (total === 0) {
-    return { text: 'No rooms configured', tone: 'grey' };
-  }
-  const heating = view.rooms.filter((room) => room.status === 'served').length;
-  if (heating > 0) {
-    return { text: `${heating} of ${total} heating`, tone: 'orange' };
-  }
-  const waiting = view.rooms.filter((room) => room.status === 'waiting_for_valve').length;
-  if (waiting > 0) {
-    return { text: `${waiting} waiting for a valve`, tone: 'amber' };
-  }
-  return { text: `${total} rooms · all satisfied`, tone: 'green' };
 }

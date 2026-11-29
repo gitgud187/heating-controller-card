@@ -38,6 +38,8 @@ export interface Spec {
   proportional?: number;
   integral?: number;
   starts?: number;
+  /** An older integration has no thresholds on the load sensor. */
+  noThresholds?: boolean;
   runMinutes?: number;
   lockoutUntil?: string;
   paused?: boolean;
@@ -97,10 +99,14 @@ export function makeHass(spec: Spec = {}): HomeAssistant {
           message: spec.reason?.message ?? 'running: load 7.2 ≥ 1.5 m²·K',
         }),
   });
-  add(CONTROLLER, 'sensor:load', spec.load === null ? undefined : String(spec.load ?? 7.2), {
-    start_load_m2k: spec.startLoad ?? 4,
-    stop_load_m2k: spec.stopLoad ?? 1.5,
-  });
+  add(
+    CONTROLLER,
+    'sensor:load',
+    spec.load === null ? undefined : String(spec.load ?? 7.2),
+    spec.noThresholds === true
+      ? {}
+      : { start_load_m2k: spec.startLoad ?? 4, stop_load_m2k: spec.stopLoad ?? 1.5 },
+  );
   add(
     CONTROLLER,
     'sensor:modulation',

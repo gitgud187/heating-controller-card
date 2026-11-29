@@ -36,7 +36,7 @@ describe('HeatingControllerTile', () => {
 
     const text = card.shadowRoot?.textContent ?? '';
     expect(text).toContain('54');
-    expect(text).toContain('1 of 2 heating');
+    expect(text).toContain('1/2 heating');
   });
 
   it('puts a problem before the summary', async () => {
@@ -51,7 +51,7 @@ describe('HeatingControllerTile', () => {
 
     const text = card.shadowRoot?.textContent ?? '';
     expect(text).toContain('Bedroom: Blocked');
-    expect(text).not.toContain('of 2 heating');
+    expect(text).not.toContain('1/2 heating');
   });
 
   it('names the state when the boiler is not heating', async () => {

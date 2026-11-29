@@ -88,6 +88,7 @@
       <option value="full">Full card</option>
       <option value="tile">Tile</option>
       <option value="rooms">Rooms</option>
+      <option value="boiler">Boiler</option>
     </select>
   </label>
   <label>Width
@@ -397,7 +398,9 @@
         ? 'heating-controller-tile'
         : cardSelect.value === 'rooms'
           ? 'heating-controller-rooms'
-          : 'heating-controller-card';
+          : cardSelect.value === 'boiler'
+            ? 'heating-controller-boiler'
+            : 'heating-controller-card';
 
     if (scenario.missing) {
       const card = document.createElement(tag);

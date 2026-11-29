@@ -58,6 +58,8 @@ Two smaller cards show the same data when the full one is too much:
 
 ![The rooms card](docs/card-rooms.png)
 
+![The boiler card](docs/card-boiler.png)
+
 Both take half a section by default, and both find the controller by themselves:
 
 ```yaml
