@@ -853,6 +853,8 @@ var HeatingCard = class extends i {
 var baseStyles = i$3`
   :host {
     display: block;
+    /* Without this the card's own height: 100% has nothing to fill in the sections grid. */
+    height: 100%;
     /* The card owns its text colour: a shadow root does not inherit the page's ha-card styles. */
     color: var(--primary-text-color);
   }
