@@ -105,4 +105,9 @@ describe('HeatingControllerCard', () => {
 
     expect(() => card.setConfig(null as unknown as object)).toThrow();
   });
+
+  it('lets its height follow the content in the sections view', () => {
+    const card = mount();
+    expect(card.getGridOptions()).toMatchObject({ columns: 6, rows: 'auto', min_rows: 2 });
+  });
 });

@@ -1,12 +1,16 @@
 /**
  * The boiler card: what the boiler is doing and why, how much load it is working against, and how
  * many rooms are behind it — the question the full card answers with rooms and problems as well.
+ *
+ * It carries no name: the icon says what it is, and at half a section's width "Heating Controller"
+ * would be cut off anyway. The headline is what the rooms are doing, or the first problem.
  */
 
 import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 
 import { HeatingCard } from './base-card';
+import type { GridOptions } from './base-card';
 import { baseStyles } from './base-styles';
 import { formatNumber } from './format';
 import { roomsSummary } from './summary';
@@ -28,12 +32,13 @@ export class HeatingControllerBoiler extends HeatingCard {
         gap: 10px;
       }
 
-      .title {
+      .headline {
         flex: 1 1 auto;
         min-width: 0;
         overflow: hidden;
         font-size: 0.88rem;
         font-weight: 500;
+        color: rgb(var(--c));
         white-space: nowrap;
         text-overflow: ellipsis;
       }
@@ -50,12 +55,13 @@ export class HeatingControllerBoiler extends HeatingCard {
         margin-right: 0;
       }
 
+      /* One line, so the card fits its two rows; the full card shows the whole sentence. */
       .text {
-        display: -webkit-box;
+        min-width: 0;
         overflow: hidden;
         color: var(--primary-text-color);
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
+        white-space: nowrap;
+        text-overflow: ellipsis;
       }
 
       .end {
@@ -64,17 +70,10 @@ export class HeatingControllerBoiler extends HeatingCard {
         white-space: nowrap;
       }
 
-      .summary {
-        display: block;
-        margin-top: 2px;
-        font-size: 0.7rem;
-        color: rgb(var(--c));
-      }
-
       .bar {
         position: relative;
         height: 10px;
-        margin: 10px 0 0;
+        margin: 8px 0 0;
         border-radius: 5px;
         background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.18);
       }
@@ -123,8 +122,8 @@ export class HeatingControllerBoiler extends HeatingCard {
     return 2;
   }
 
-  public getGridOptions(): { columns: number; min_columns: number; min_rows: number } {
-    return { columns: 6, min_columns: 3, min_rows: 2 };
+  public getGridOptions(): GridOptions {
+    return { columns: 6, rows: 2, min_columns: 3, min_rows: 2 };
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -159,7 +158,7 @@ export class HeatingControllerBoiler extends HeatingCard {
     return html`<ha-card>
       <div class="head">
         ${shape(state?.icon ?? 'radiator-off', state?.color ?? 'grey', true)}
-        <div class="title">${view.title}</div>
+        <div class="headline" style="--c: ${color(summary.tone)}">${summary.text}</div>
         <div class="end">
           ${
             boiler.heating && boiler.output !== undefined
@@ -170,11 +169,13 @@ export class HeatingControllerBoiler extends HeatingCard {
                   >${icon(state?.icon ?? 'radiator-off')}${boiler.label}</span
                 >`
           }
-          <span class="summary" style="--c: ${color(summary.tone)}">${summary.text}</span>
         </div>
       </div>
       <div class="reason" style="--c: ${color(reasonTone)}">
-        <span class="dot"></span><span class="text">${boiler.reason?.message ?? boiler.label}</span>
+        <span class="dot"></span
+        ><span class="text" title=${boiler.reason?.message ?? boiler.label}
+          >${boiler.reason?.message ?? boiler.label}</span
+        >
       </div>
       ${this._load(view)}</ha-card
     >`;

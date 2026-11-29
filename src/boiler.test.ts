@@ -64,6 +64,19 @@ describe('HeatingControllerBoiler', () => {
     expect(card.shadowRoot?.textContent).not.toContain('Stop');
   });
 
+  it('leads with the rooms instead of the controller name', async () => {
+    const card = mount({ rooms: [{ id: 'kitchen', name: 'Kitchen', status: 'satisfied' }] });
+    await card.updateComplete;
+
+    expect(card.shadowRoot?.querySelector('.headline')?.textContent).toBe('1/1 satisfied');
+    expect(card.shadowRoot?.textContent).not.toContain('Heating Controller');
+  });
+
+  it('tells the sections view its size', () => {
+    const card = mount();
+    expect(card.getGridOptions()).toEqual({ columns: 6, rows: 2, min_columns: 3, min_rows: 2 });
+  });
+
   it('says so when the integration is not there', async () => {
     const card = mount({ boiler: null });
     await card.updateComplete;

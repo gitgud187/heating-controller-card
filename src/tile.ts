@@ -9,6 +9,7 @@ import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 
 import { HeatingCard } from './base-card';
+import type { GridOptions } from './base-card';
 import { baseStyles } from './base-styles';
 import { formatNumber } from './format';
 import { BOILER_STATE, color, emptyBlock, shape } from './ui';
@@ -19,8 +20,9 @@ export class HeatingControllerTile extends HeatingCard {
   static override styles = [
     baseStyles,
     css`
+      /* 7 px top and bottom: the 42 px icon then fits one 56 px row of the sections view. */
       ha-card {
-        padding: 10px 12px;
+        padding: 7px 12px;
       }
 
       .head {
@@ -80,8 +82,8 @@ export class HeatingControllerTile extends HeatingCard {
     return 1;
   }
 
-  public getGridOptions(): { columns: number; min_columns: number; min_rows: number } {
-    return { columns: 6, min_columns: 3, min_rows: 1 };
+  public getGridOptions(): GridOptions {
+    return { columns: 6, rows: 1, min_columns: 3, min_rows: 1 };
   }
 
   protected override render(): TemplateResult | typeof nothing {

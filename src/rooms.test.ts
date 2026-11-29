@@ -78,4 +78,30 @@ describe('HeatingControllerRooms', () => {
 
     expect(card.shadowRoot?.textContent).toContain('No rooms configured');
   });
+
+  it('grows with the rooms in the sections view', async () => {
+    const four = mount({
+      rooms: ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id, status: 'satisfied' })),
+    });
+    await four.updateComplete;
+    expect(four.getGridOptions()).toMatchObject({ columns: 6, rows: 2, min_rows: 2 });
+
+    const one = mount({ rooms: [{ id: 'a', name: 'A', status: 'satisfied' }] });
+    await one.updateComplete;
+    expect(one.getGridOptions()).toMatchObject({ rows: 1, min_rows: 1 });
+
+    const seven = mount({
+      rooms: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => ({
+        id,
+        name: id,
+        status: 'satisfied',
+      })),
+    });
+    await seven.updateComplete;
+    expect(seven.getGridOptions()).toMatchObject({ rows: 4 });
+
+    const none = mount({ rooms: [] });
+    await none.updateComplete;
+    expect(none.getGridOptions()).toMatchObject({ rows: 2 });
+  });
 });

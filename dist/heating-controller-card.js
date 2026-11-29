@@ -810,6 +810,10 @@ function buildView(hass, config) {
 * What every heating card shares: it receives `hass`, it validates its configuration, and it
 * builds the view the concrete card draws.
 */
+/** Rows a card of `height` px needs in the sections grid (56 px rows, 8 px gaps). */
+function rowsFor(height) {
+	return Math.max(1, Math.ceil((height + 8) / 64));
+}
 var HeatingCard = class extends i {
 	static {
 		this.properties = {
@@ -853,7 +857,16 @@ var baseStyles = i$3`
     color: var(--primary-text-color);
   }
 
+  /*
+   * In the sections view the card fills the rows it was given, with its content centred
+   * vertically, as Home Assistant's own tile card does. In masonry its height stays automatic.
+   */
   ha-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 100%;
     font-size: 14px;
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;
@@ -1139,6 +1152,9 @@ var REASON_COLORS = {
 /**
 * The boiler card: what the boiler is doing and why, how much load it is working against, and how
 * many rooms are behind it — the question the full card answers with rooms and problems as well.
+*
+* It carries no name: the icon says what it is, and at half a section's width "Heating Controller"
+* would be cut off anyway. The headline is what the rooms are doing, or the first problem.
 */
 var HeatingControllerBoiler = class extends HeatingCard {
 	static {
@@ -1153,12 +1169,13 @@ var HeatingControllerBoiler = class extends HeatingCard {
         gap: 10px;
       }
 
-      .title {
+      .headline {
         flex: 1 1 auto;
         min-width: 0;
         overflow: hidden;
         font-size: 0.88rem;
         font-weight: 500;
+        color: rgb(var(--c));
         white-space: nowrap;
         text-overflow: ellipsis;
       }
@@ -1175,12 +1192,13 @@ var HeatingControllerBoiler = class extends HeatingCard {
         margin-right: 0;
       }
 
+      /* One line, so the card fits its two rows; the full card shows the whole sentence. */
       .text {
-        display: -webkit-box;
+        min-width: 0;
         overflow: hidden;
         color: var(--primary-text-color);
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
+        white-space: nowrap;
+        text-overflow: ellipsis;
       }
 
       .end {
@@ -1189,17 +1207,10 @@ var HeatingControllerBoiler = class extends HeatingCard {
         white-space: nowrap;
       }
 
-      .summary {
-        display: block;
-        margin-top: 2px;
-        font-size: 0.7rem;
-        color: rgb(var(--c));
-      }
-
       .bar {
         position: relative;
         height: 10px;
-        margin: 10px 0 0;
+        margin: 8px 0 0;
         border-radius: 5px;
         background: rgba(var(--rgb-grey-color, 158, 158, 158), 0.18);
       }
@@ -1249,6 +1260,7 @@ var HeatingControllerBoiler = class extends HeatingCard {
 	getGridOptions() {
 		return {
 			columns: 6,
+			rows: 2,
 			min_columns: 3,
 			min_rows: 2
 		};
@@ -1270,18 +1282,20 @@ var HeatingControllerBoiler = class extends HeatingCard {
 		return b`<ha-card>
       <div class="head">
         ${shape(state?.icon ?? "radiator-off", state?.color ?? "grey", true)}
-        <div class="title">${view.title}</div>
+        <div class="headline" style="--c: ${color(summary.tone)}">${summary.text}</div>
         <div class="end">
           ${boiler.heating && boiler.output !== void 0 ? b`<span class="hero"
                   ><b>${formatNumber(boiler.output, 0)}</b><small>%</small></span
                 >` : b`<span class="chip" style="--c: ${color(state?.color ?? "grey")}"
                   >${icon(state?.icon ?? "radiator-off")}${boiler.label}</span
                 >`}
-          <span class="summary" style="--c: ${color(summary.tone)}">${summary.text}</span>
         </div>
       </div>
       <div class="reason" style="--c: ${color(reasonTone)}">
-        <span class="dot"></span><span class="text">${boiler.reason?.message ?? boiler.label}</span>
+        <span class="dot"></span
+        ><span class="text" title=${boiler.reason?.message ?? boiler.label}
+          >${boiler.reason?.message ?? boiler.label}</span
+        >
       </div>
       ${this._load(view)}</ha-card
     >`;
@@ -1745,6 +1759,7 @@ var HeatingControllerCard = class extends HeatingCard {
 	getGridOptions() {
 		return {
 			columns: 6,
+			rows: "auto",
 			min_columns: 3,
 			min_rows: 2
 		};
@@ -2027,10 +2042,13 @@ var HeatingControllerRooms = class extends HeatingCard {
 		return Math.max(1, Math.ceil((this._view?.rooms.length ?? 0) / 2));
 	}
 	getGridOptions() {
+		const rooms = this._view?.rooms.length ?? 0;
+		const rows = rooms === 0 ? 2 : rowsFor(24 + rooms * 24);
 		return {
 			columns: 6,
+			rows,
 			min_columns: 3,
-			min_rows: 1
+			min_rows: rows
 		};
 	}
 	render() {
@@ -2072,8 +2090,9 @@ function valueOf(room) {
 var HeatingControllerTile = class extends HeatingCard {
 	static {
 		this.styles = [baseStyles, i$3`
+      /* 7 px top and bottom: the 42 px icon then fits one 56 px row of the sections view. */
       ha-card {
-        padding: 10px 12px;
+        padding: 7px 12px;
       }
 
       .head {
@@ -2134,6 +2153,7 @@ var HeatingControllerTile = class extends HeatingCard {
 	getGridOptions() {
 		return {
 			columns: 6,
+			rows: 1,
 			min_columns: 3,
 			min_rows: 1
 		};

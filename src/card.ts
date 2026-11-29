@@ -10,6 +10,7 @@ import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 
 import { HeatingCard } from './base-card';
+import type { GridOptions } from './base-card';
 import { baseStyles } from './base-styles';
 import { formatMinutes, formatNumber } from './format';
 import { BOILER_STATE, color, emptyBlock, icon, REASON_COLORS, ROOM_STATUS, shape } from './ui';
@@ -434,8 +435,9 @@ export class HeatingControllerCard extends HeatingCard {
     return 4 + (this._view?.rooms.length ?? 0);
   }
 
-  public getGridOptions(): { columns: number; min_columns: number; min_rows: number } {
-    return { columns: 6, min_columns: 3, min_rows: 2 };
+  public getGridOptions(): GridOptions {
+    // Its height follows the rooms and problems it shows.
+    return { columns: 6, rows: 'auto', min_columns: 3, min_rows: 2 };
   }
 
   protected override render(): TemplateResult | typeof nothing {

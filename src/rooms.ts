@@ -8,7 +8,8 @@
 import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 
-import { HeatingCard } from './base-card';
+import { HeatingCard, rowsFor } from './base-card';
+import type { GridOptions } from './base-card';
 import { baseStyles } from './base-styles';
 import { formatNumber } from './format';
 import { color, emptyBlock, ROOM_STATUS } from './ui';
@@ -63,8 +64,11 @@ export class HeatingControllerRooms extends HeatingCard {
     return Math.max(1, Math.ceil((this._view?.rooms.length ?? 0) / 2));
   }
 
-  public getGridOptions(): { columns: number; min_columns: number; min_rows: number } {
-    return { columns: 6, min_columns: 3, min_rows: 1 };
+  public getGridOptions(): GridOptions {
+    // 24 px of padding and 24 px per room line; the "no rooms" notice needs two rows.
+    const rooms = this._view?.rooms.length ?? 0;
+    const rows = rooms === 0 ? 2 : rowsFor(24 + rooms * 24);
+    return { columns: 6, rows, min_columns: 3, min_rows: rows };
   }
 
   protected override render(): TemplateResult | typeof nothing {

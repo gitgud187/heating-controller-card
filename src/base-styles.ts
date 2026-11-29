@@ -11,7 +11,16 @@ export const baseStyles = css`
     color: var(--primary-text-color);
   }
 
+  /*
+   * In the sections view the card fills the rows it was given, with its content centred
+   * vertically, as Home Assistant's own tile card does. In masonry its height stays automatic.
+   */
   ha-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 100%;
     font-size: 14px;
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;

@@ -11,6 +11,22 @@ import type { HeatingControllerCardConfig, HomeAssistant } from './types';
 import type { CardView } from './view';
 import { buildView } from './view';
 
+/**
+ * The size hint for the sections view, in its grid units: 12 columns per section, rows of 56 px
+ * with an 8 px gap. Without `rows` Home Assistant cannot tell how tall the card is meant to be.
+ */
+export interface GridOptions {
+  columns: number;
+  rows: number | 'auto';
+  min_columns: number;
+  min_rows: number;
+}
+
+/** Rows a card of `height` px needs in the sections grid (56 px rows, 8 px gaps). */
+export function rowsFor(height: number): number {
+  return Math.max(1, Math.ceil((height + 8) / 64));
+}
+
 export abstract class HeatingCard extends LitElement {
   static override properties = {
     hass: { attribute: false },

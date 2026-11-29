@@ -74,4 +74,9 @@ describe('HeatingControllerTile', () => {
     expect(card.getGridOptions()).toMatchObject({ columns: 6, min_rows: 1 });
     expect(entityId('controller', 'switch:pause')).toBe('switch.controller_pause');
   });
+
+  it('tells the sections view it is one row high', () => {
+    const card = mount();
+    expect(card.getGridOptions()).toEqual({ columns: 6, rows: 1, min_columns: 3, min_rows: 1 });
+  });
 });
