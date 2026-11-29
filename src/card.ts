@@ -827,45 +827,51 @@ export class HeatingControllerCard extends LitElement {
 
   private _output(view: CardView): TemplateResult {
     const { output, base, proportional, integral } = view.boiler;
-    if (output === undefined) {
-      return html`<div class="metric">
+    const head = (value: string | TemplateResult): TemplateResult =>
+      html`<div class="metric">
         <div class="metric-head">
           <span class="metric-label">Output</span>
-          <span class="output-empty">no demand</span>
+          ${value}
         </div>
       </div>`;
+
+    if (output === undefined) {
+      return head(html`<span class="output-empty">no demand</span>`);
+    }
+    if (base === undefined || proportional === undefined || integral === undefined) {
+      return head(html`<span class="metric-value">${formatNumber(output, 0)} %</span>`);
     }
 
-    const terms = [base, proportional, integral];
-    const hasTerms = terms.every((term) => term !== undefined);
+    /**
+     * A term can be negative: a room above its target pulls the proportional term down, and the
+     * integral decays through zero. The bar stacks what adds to the output, and the legend
+     * carries the sign. Its track is the 0–100 % scale the boiler is driven on, so the coloured
+     * part ends where the terms add up and the rest shows what stays unused.
+     */
     return html`<div class="metric">
       <div class="metric-head">
         <span class="metric-label">Output</span>
         <span class="metric-value">${formatNumber(output, 0)} %</span>
       </div>
-      ${
-        hasTerms
-          ? html`<div class="output-stack">
-                <i style="flex: ${base}; background: rgb(${color('primary')})"></i>
-                <i style="flex: ${proportional}; background: rgb(${color('teal')})"></i>
-                <i style="flex: ${integral}; background: rgb(${color('purple')})"></i>
-              </div>
-              <div class="output-legend">
-                <span
-                  ><i class="swatch" style="--d: rgb(${color('primary')})"></i>Base
-                  <b>${formatNumber(base)}</b></span
-                >
-                <span
-                  ><i class="swatch" style="--d: rgb(${color('teal')})"></i>P
-                  <b>+${formatNumber(proportional)}</b></span
-                >
-                <span
-                  ><i class="swatch" style="--d: rgb(${color('purple')})"></i>I
-                  <b>+${formatNumber(integral)}</b></span
-                >
-              </div>`
-          : nothing
-      }
+      <div class="output-stack">
+        <i style="flex: 0 0 ${Math.max(0, base)}%; background: rgb(${color('primary')})"></i>
+        <i style="flex: 0 0 ${Math.max(0, proportional)}%; background: rgb(${color('teal')})"></i>
+        <i style="flex: 0 0 ${Math.max(0, integral)}%; background: rgb(${color('purple')})"></i>
+      </div>
+      <div class="output-legend">
+        <span
+          ><i class="swatch" style="--d: rgb(${color('primary')})"></i>Base
+          <b>${formatNumber(base)}</b></span
+        >
+        <span
+          ><i class="swatch" style="--d: rgb(${color('teal')})"></i>P
+          <b>${proportional > 0 ? '+' : ''}${formatNumber(proportional)}</b></span
+        >
+        <span
+          ><i class="swatch" style="--d: rgb(${color('purple')})"></i>I
+          <b>${integral > 0 ? '+' : ''}${formatNumber(integral)}</b></span
+        >
+      </div>
     </div>`;
   }
 

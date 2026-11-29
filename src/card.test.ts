@@ -44,6 +44,15 @@ describe('HeatingControllerCard', () => {
     expect(card.shadowRoot?.textContent).toContain('Closed');
   });
 
+  it('writes a negative term with its sign', async () => {
+    const card = mount({ proportional: -3.2, integral: -1.4 });
+    await card.updateComplete;
+
+    const text = card.shadowRoot?.textContent ?? '';
+    expect(text).toContain('-3.2');
+    expect(text).not.toContain('+-');
+  });
+
   it('says so when the integration is not there', async () => {
     const card = mount({ boiler: null });
     await card.updateComplete;
