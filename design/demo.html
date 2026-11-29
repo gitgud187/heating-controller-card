@@ -83,10 +83,17 @@
       <option value="dark">Dark</option>
     </select>
   </label>
+  <label>Layout
+    <select id="layout">
+      <option value="full">Full card</option>
+      <option value="compact">Compact tile</option>
+    </select>
+  </label>
   <label>Width
     <select id="width">
       <option value="420">Phone 420</option>
       <option value="720">Desktop 720</option>
+      <option value="260">Tile 260</option>
     </select>
   </label>
   <span class="spacer"></span>
@@ -365,6 +372,7 @@
   const scenarioSelect = document.getElementById('scenario');
   const themeSelect = document.getElementById('theme');
   const widthSelect = document.getElementById('width');
+  const layoutSelect = document.getElementById('layout');
 
   Object.entries(SCENARIOS).forEach(([id, scenario]) => {
     const option = document.createElement('option');
@@ -383,16 +391,18 @@
 
     host.replaceChildren();
 
+    const compact = layoutSelect.value === 'compact';
+
     if (scenario.missing) {
       const card = document.createElement('heating-controller-card');
-      card.setConfig({});
+      card.setConfig({ compact });
       card.hass = makeHass({ boiler: null, rooms: [] });
       host.append(card);
       return;
     }
 
     const card = document.createElement('heating-controller-card');
-    card.setConfig({});
+    card.setConfig({ compact });
     card.hass = makeHass(scenario);
     host.append(card);
   }
@@ -403,8 +413,10 @@
   }
   if (params.get('theme')) themeSelect.value = params.get('theme');
   if (params.get('width')) widthSelect.value = params.get('width');
+  if (params.get('layout')) layoutSelect.value = params.get('layout');
 
   scenarioSelect.addEventListener('change', render);
+  layoutSelect.addEventListener('change', render);
   themeSelect.addEventListener('change', render);
   widthSelect.addEventListener('change', render);
 

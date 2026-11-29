@@ -584,6 +584,62 @@ export class HeatingControllerCard extends LitElement {
       opacity: 0.85;
     }
 
+    /* The compact tile: one line of summary instead of the whole card. */
+    ha-card.compact {
+      padding: 10px 12px;
+    }
+
+    .c-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .c-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .c-title {
+      overflow: hidden;
+      font-size: 0.88rem;
+      font-weight: 500;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .c-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+      margin-top: 2px;
+      font-size: 0.76rem;
+      color: var(--secondary-text-color);
+      white-space: nowrap;
+    }
+
+    .c-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .c-line .dot {
+      margin-right: 0;
+    }
+
+    .c-end {
+      flex: none;
+      white-space: nowrap;
+    }
+
+    .c-state {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: rgb(var(--c));
+    }
+
     .empty {
       display: flex;
       align-items: center;
@@ -632,22 +688,31 @@ export class HeatingControllerCard extends LitElement {
           name: 'controller',
           selector: { device: { integration: PLATFORM } },
         },
+        { name: 'compact', selector: { boolean: {} } },
       ],
       computeLabel: (schema: { name?: string }): string | undefined =>
-        schema.name === 'controller' ? 'Controller' : undefined,
+        schema.name === 'controller'
+          ? 'Controller'
+          : schema.name === 'compact'
+            ? 'Compact tile'
+            : undefined,
       computeHelper: (schema: { name?: string }): string | undefined =>
         schema.name === 'controller'
           ? 'Only needed when you run more than one heating controller.'
-          : undefined,
+          : schema.name === 'compact'
+            ? 'One line instead of the full card, for a dashboard overview.'
+            : undefined,
     };
   }
 
   public getCardSize(): number {
-    return 4 + (this._view?.rooms.length ?? 0);
+    return this.config?.compact === true ? 1 : 4 + (this._view?.rooms.length ?? 0);
   }
 
   public getGridOptions(): { columns: number; min_columns: number; min_rows: number } {
-    return { columns: 6, min_columns: 3, min_rows: 2 };
+    return this.config?.compact === true
+      ? { columns: 6, min_columns: 3, min_rows: 1 }
+      : { columns: 6, min_columns: 3, min_rows: 2 };
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -675,12 +740,73 @@ export class HeatingControllerCard extends LitElement {
       </ha-card>`;
     }
 
+    if (this.config.compact === true) {
+      return this._compact(view);
+    }
+
     return html`<ha-card>
       <div class="content">
         ${this._head(view)} ${this._boiler(view)} ${this._rooms(view)} ${this._problems(view)}
         ${this._controls(view)} ${this._meta(view)}
       </div>
     </ha-card>`;
+  }
+
+  /**
+   * A half-width tile: the boiler's state and how hard it runs, and one line that says what is
+   * going on — a problem if there is one, otherwise what the rooms are doing.
+   */
+  private _compact(view: CardView): TemplateResult {
+    const boiler = view.boiler;
+    const state = BOILER_STATE[boiler.state] ?? BOILER_STATE['unavailable'];
+    const problem = view.problems[0];
+    const summary =
+      problem === undefined
+        ? this._roomsSummary(view)
+        : {
+            text: `${problem.title}${view.problems.length > 1 ? ` +${view.problems.length - 1}` : ''}`,
+            tone: 'red' as ColorName,
+          };
+
+    return html`<ha-card class="compact">
+      <div class="c-head">
+        ${shape(state?.icon ?? 'radiator-off', state?.color ?? 'grey', true)}
+        <div class="c-main">
+          <div class="c-title">${view.title}</div>
+          <div class="c-line" style="--c: ${color(summary.tone)}">
+            <span class="dot"></span><span class="c-text">${summary.text}</span>
+          </div>
+        </div>
+        <div class="c-end">
+          ${
+            boiler.heating && boiler.output !== undefined
+              ? html`<span class="hero"
+                  ><b>${formatNumber(boiler.output, 0)}</b><small>%</small></span
+                >`
+              : html`<span class="c-state" style="--c: ${color(state?.color ?? 'grey')}"
+                  >${boiler.label}</span
+                >`
+          }
+        </div>
+      </div>
+    </ha-card>`;
+  }
+
+  /** What the rooms are doing, in a few words, and how urgent that reads. */
+  private _roomsSummary(view: CardView): { text: string; tone: ColorName } {
+    const total = view.rooms.length;
+    if (total === 0) {
+      return { text: 'No rooms configured', tone: 'grey' };
+    }
+    const heating = view.rooms.filter((room) => room.status === 'served').length;
+    if (heating > 0) {
+      return { text: `${heating} of ${total} heating`, tone: 'orange' };
+    }
+    const waiting = view.rooms.filter((room) => room.status === 'waiting_for_valve').length;
+    if (waiting > 0) {
+      return { text: `${waiting} waiting for a valve`, tone: 'amber' };
+    }
+    return { text: `${total} rooms · all satisfied`, tone: 'green' };
   }
 
   private _head(view: CardView): TemplateResult {

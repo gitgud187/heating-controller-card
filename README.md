@@ -45,6 +45,21 @@ controller: 5f3c8b0e2b7a4c1e9d6a0b3c4d5e6f70
 
 The visual editor offers the same setting.
 
+### Compact tile
+
+For an overview next to other cards, the same card makes a one-line tile: the state, the output,
+and one line that says what is going on — the first problem if there is one, otherwise how many
+rooms are heating.
+
+![The compact tile](docs/card-compact.png)
+
+```yaml
+type: custom:heating-controller-card
+compact: true
+```
+
+It takes half the width of a section by default and one row of height.
+
 ## What it needs
 
 The `heating_controller` integration (2026.11 or newer). Some things the card can show come from
