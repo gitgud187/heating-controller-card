@@ -92,6 +92,29 @@ Both take half a section by default, and both find the controller by themselves:
 type: custom:heating-controller-tile
 ```
 
+## Bento cards
+
+Two cards in the style of a bento dashboard: borderless rounded tiles with a big value top left, a
+round icon top right, and a name and a grey line under it.
+
+| Card             | Type                                     | Shows                                                                                                      |
+| ---------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Bento boiler** | `custom:heating-controller-bento-boiler` | the output, and why the boiler runs or not; filled in its accent up to the output while it heats           |
+| **Bento rooms**  | `custom:heating-controller-bento-rooms`  | every room as a tile: temperature, status, and − target + at the bottom; tinted in its accent while served |
+
+```yaml
+type: custom:heating-controller-bento-rooms
+alert_color: '#f48fb1'
+rooms: # optional; the rooms named here come first, in this order
+  Living Room: { name: Living room, icon: mdi:sofa, color: '#81c784' }
+  Bedroom: { icon: mdi:bed, color: '#7986cb' }
+```
+
+Options: `accent` (boiler), `alert_color` (both; a tile that needs a human), `name` and `icon`
+(boiler), `rooms` and `columns` (rooms, 1–4, default 2). Rooms are matched by name, ignoring case.
+An open window turns only the room's status line into the alert colour. The tap, hold and double
+tap actions are the same as above.
+
 ## What it needs
 
 The `heating_controller` integration (2026.11 or newer). Some things the card can show come from

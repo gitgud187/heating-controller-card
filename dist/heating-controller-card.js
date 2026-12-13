@@ -1606,6 +1606,569 @@ var HeatingControllerBoiler = class extends HeatingCard {
       <div class="foot"><span>${line ?? ""}</span></div>`;
 	}
 };
+// src/bento.ts
+/**
+* The bento look: the tile language of a dashboard built from rounded, borderless tiles with a big
+* value top left, a round icon top right, a name and a grey detail line under it. An active tile
+* is tinted in its accent and its icon sits on a filled accent circle; a tile that needs a human is
+* tinted in the alert colour instead.
+*
+* What a tile says is worked out here, from the view, as pure functions the tests check; the
+* elements only draw it.
+*/
+var capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+/**
+* The integration's sentence without its machine prefix: `off: no served room needs heat`
+* becomes `No served room needs heat`.
+*/
+function plainReason(message) {
+	if (message === void 0) return "";
+	return capitalise(message.replace(/^[a-z_]+:\s*/, "").trim());
+}
+var BOILER_VALUE = {
+	off: "Idle",
+	paused: "Paused",
+	locked_out: "Locked out",
+	unavailable: "Unavailable"
+};
+/** The room furthest below its target among those the boiler serves. */
+function coldestServed(rooms) {
+	return rooms.filter((room) => room.status === "served" && room.errorK !== void 0 && room.errorK > 0).sort((a, b) => (b.errorK ?? 0) - (a.errorK ?? 0))[0];
+}
+function boilerTile(view, config = {}) {
+	const boiler = view.boiler;
+	const problem = view.problems[0];
+	const more = view.problems.length > 1 ? ` +${view.problems.length - 1}` : "";
+	let value;
+	let detail;
+	if (boiler.heating) {
+		value = boiler.output === void 0 ? "On" : `${Math.round(boiler.output)} %`;
+		const cold = coldestServed(view.rooms);
+		detail = cold === void 0 ? plainReason(boiler.reason?.message) : `${cold.name} ${formatNumber(cold.errorK)}° below target`;
+	} else {
+		value = BOILER_VALUE[boiler.state] ?? capitalise(boiler.label || boiler.state);
+		detail = plainReason(boiler.reason?.message);
+	}
+	return {
+		value,
+		name: config.name ?? (boiler.heating ? "Heating" : "Boiler"),
+		detail: problem === void 0 ? detail : `${problem.title}${more}`,
+		active: boiler.heating,
+		alert: problem !== void 0 || boiler.state === "locked_out"
+	};
+}
+/** Statuses of a room that want a human. */
+var ROOM_ALERTS = {
+	blocked: "Blocked",
+	wall_invalid: "Sensor problem",
+	thermostat_invalid: "Thermostat problem",
+	valve_data_missing: "No valve data"
+};
+var ROOM_DETAIL = {
+	served: "Heating",
+	waiting_for_valve: "Waiting for valve",
+	satisfied: "Warm enough",
+	valve_settled: "Warm enough",
+	thermostat_off: "Off"
+};
+function roomTile(room, options = {}) {
+	const status = room.status ?? "";
+	const value = room.current === void 0 ? "–" : `${formatNumber(room.current)}°`;
+	const name = options.name ?? room.name;
+	if (room.overheating) return {
+		value,
+		name,
+		detail: "Overheating",
+		active: false,
+		alert: true
+	};
+	const alert = ROOM_ALERTS[status];
+	if (alert !== void 0) return {
+		value,
+		name,
+		detail: alert,
+		active: false,
+		alert: true
+	};
+	if (status === "window_open") return {
+		value,
+		name,
+		detail: "Window open",
+		active: false,
+		alert: false,
+		note: true
+	};
+	const heating = status === "served";
+	let detail = ROOM_DETAIL[status] ?? room.label;
+	if (heating && room.valvePosition !== void 0) detail = `${detail} · valve ${Math.round(room.valvePosition)} %`;
+	return {
+		value,
+		name,
+		detail,
+		active: heating,
+		alert: false
+	};
+}
+/** The options for a room, matched on its name without regard to case. */
+function roomOptions(config, room) {
+	const wanted = room.name.toLocaleLowerCase();
+	for (const [key, options] of Object.entries(config.rooms ?? {})) if (key.toLocaleLowerCase() === wanted) return options;
+	return {};
+}
+/**
+* The rooms in the order of the `rooms` option; rooms it does not name follow in their own order.
+*/
+function orderRooms(config, rooms) {
+	const keys = Object.keys(config.rooms ?? {}).map((key) => key.toLocaleLowerCase());
+	const rank = (room) => {
+		const index = keys.indexOf(room.name.toLocaleLowerCase());
+		return index === -1 ? keys.length : index;
+	};
+	return rooms.map((room, index) => ({
+		room,
+		index
+	})).sort((a, b) => rank(a.room) - rank(b.room) || a.index - b.index).map(({ room }) => room);
+}
+/** Checks the bento options; Home Assistant shows the error. */
+function checkBentoConfig(config) {
+	for (const key of [
+		"name",
+		"icon",
+		"accent",
+		"alert_color"
+	]) if (config[key] !== void 0 && typeof config[key] !== "string") throw new Error(`"${key}" must be text`);
+	if (config.columns !== void 0 && (!Number.isInteger(config.columns) || config.columns < 1 || config.columns > 4)) throw new Error("\"columns\" must be a whole number from 1 to 4");
+	if (config.rooms !== void 0) {
+		if (typeof config.rooms !== "object" || config.rooms === null || Array.isArray(config.rooms)) throw new Error("\"rooms\" must map a room name to its options");
+		for (const [room, options] of Object.entries(config.rooms)) if (typeof options !== "object" || options === null) throw new Error(`"rooms.${room}" must be options, e.g. { icon: mdi:sofa }`);
+	}
+}
+/**
+* The tile. Colours are mixed from `--accent` and `--alert`, which the element sets from its
+* config, so the theme's card background stays the base of every tint.
+*/
+var bentoStyles = i$3`
+  :host {
+    display: block;
+    color: var(--primary-text-color);
+    --bento-base: var(--ha-card-background, var(--card-background-color));
+    --bento-on-accent: var(--card-background-color, #1c1c1c);
+  }
+
+  .tile {
+    position: relative;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 99px;
+    padding: 12px 14px;
+    border-radius: var(--ha-card-border-radius, 18px);
+    background: var(--bento-base);
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  .tile.active {
+    background: color-mix(in srgb, var(--accent) 16%, var(--bento-base));
+  }
+
+  .tile.alert {
+    background: color-mix(in srgb, var(--alert) 20%, var(--bento-base));
+  }
+
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr min-content min-content;
+    grid-template-areas: 'v i' 'n n' 'd d';
+    column-gap: 8px;
+  }
+
+  .actionable {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .actionable:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+    border-radius: 12px;
+  }
+
+  .value {
+    grid-area: v;
+    font-size: 30px;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .detail.note {
+    color: var(--alert);
+  }
+
+  .alert .value {
+    color: color-mix(in srgb, var(--alert) 80%, var(--primary-text-color));
+  }
+
+  .icon {
+    grid-area: i;
+    align-self: start;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+    --mdc-icon-size: 22px;
+  }
+
+  .active .icon {
+    background: var(--accent);
+    color: var(--bento-on-accent);
+  }
+
+  .alert .icon {
+    background: var(--alert);
+    color: var(--bento-on-accent);
+  }
+
+  .name {
+    grid-area: n;
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .detail {
+    grid-area: d;
+    font-size: 12px;
+    color: var(--secondary-text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+    }
+  }
+`;
+// src/bento-boiler.ts
+/**
+* The boiler as one bento tile: the output as the big value, why it runs (or does not) under it,
+* and the tile filled in its accent up to the output, as a dimmer tile fills to its brightness.
+*/
+var BOILER_ICONS = {
+	on: "mdi:fire",
+	off: "mdi:fire-off",
+	paused: "mdi:pause",
+	locked_out: "mdi:lock",
+	unavailable: "mdi:wifi-off"
+};
+var HeatingControllerBentoBoiler = class extends HeatingCard {
+	static {
+		this.styles = [bentoStyles, i$3`
+      .tile.fill {
+        background: linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--accent) 26%, var(--bento-base)) 0 var(--fill),
+          color-mix(in srgb, var(--accent) 7%, var(--bento-base)) var(--fill) 100%
+        );
+      }
+
+      .active .icon ha-icon {
+        transform-origin: 50% 85%;
+        animation: flicker 1.6s ease-in-out infinite;
+      }
+
+      @keyframes flicker {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1, 1.16);
+        }
+      }
+    `];
+	}
+	setConfig(config) {
+		super.setConfig(config);
+		checkBentoConfig(config);
+	}
+	getCardSize() {
+		return 2;
+	}
+	getGridOptions() {
+		return {
+			columns: 12,
+			rows: "auto",
+			min_columns: 6,
+			min_rows: 2
+		};
+	}
+	render() {
+		if (this.hass === void 0) return A;
+		const view = this._view;
+		if (view === void 0) return b`<div class="tile alert" style="--alert: ${this._alertColor()}">
+        <div class="main">
+          <div class="value">Not found</div>
+          <div class="name">Heating Controller</div>
+          <div class="detail">Set the integration up first.</div>
+        </div>
+      </div>`;
+		const text = boilerTile(view, this.config);
+		const output = view.boiler.output;
+		const fill = text.active && !text.alert && output !== void 0;
+		const g = this.gesture("boiler", view.entities.boiler, boilerActions(this.config ?? {}));
+		const a = g.interactive;
+		const iconName = this.config?.icon ?? BOILER_ICONS[view.boiler.state] ?? "mdi:radiator";
+		return b`<div
+      class=${[
+			"tile",
+			text.alert ? "alert" : text.active ? "active" : "",
+			fill ? "fill" : "",
+			a ? "actionable" : ""
+		].join(" ")}
+      style="--accent: ${this._accent()}; --alert: ${this._alertColor()}; --fill: ${fill ? `${Math.max(0, Math.min(100, output)).toFixed(1)}%` : "0%"}"
+      role=${a ? "button" : A}
+      tabindex=${a ? 0 : A}
+      @pointerdown=${a ? g.down : A}
+      @pointermove=${a ? g.move : A}
+      @pointercancel=${a ? g.cancel : A}
+      @pointerleave=${a ? g.cancel : A}
+      @click=${a ? g.click : A}
+      @keydown=${a ? g.key : A}
+      @contextmenu=${a ? g.menu : A}
+    >
+      <div class="main">
+        <div class="value">${text.value}</div>
+        <div class="icon"><ha-icon .icon=${iconName}></ha-icon></div>
+        <div class="name">${text.name}</div>
+        <div class="detail">${text.detail || "\xA0"}</div>
+      </div>
+    </div>`;
+	}
+	_accent() {
+		return this.config?.accent ?? "rgb(var(--rgb-deep-orange-color, 255, 112, 67))";
+	}
+	_alertColor() {
+		return this.config?.alert_color ?? "var(--error-color, #db4437)";
+	}
+};
+// src/bento-rooms.ts
+/**
+* Every room as a bento tile, in a grid: its temperature, its status, and − target + along the
+* bottom. A room is tinted in its own accent while the boiler serves it, and in the alert colour
+* while it wants a human.
+*
+* As on the full card's stepper, a press changes the number at once and one
+* `climate.set_temperature` goes to the thermostat once the presses stop.
+*/
+/** The target is sent this long after the last press. */
+var STEPPER_DELAY_MS$1 = 2e3;
+var HeatingControllerBentoRooms = class extends HeatingCard {
+	constructor(..._args) {
+		super(..._args);
+		this._pending = /* @__PURE__ */ new Map();
+	}
+	static {
+		this.styles = [bentoStyles, i$3`
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+        gap: var(--bento-gap, 8px);
+      }
+
+      .stepper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 8px;
+      }
+
+      .stepper button {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+        color: var(--primary-text-color);
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        --mdc-icon-size: 18px;
+      }
+
+      .active .stepper button {
+        background: color-mix(in srgb, var(--accent) 22%, var(--bento-base));
+      }
+
+      .stepper button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      .stepper button:not(:disabled):active {
+        transform: scale(0.92);
+      }
+
+      .target {
+        font-size: 14px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        transition: color 0.2s;
+      }
+
+      .pending .target {
+        color: var(--accent);
+      }
+
+      .empty {
+        padding: 16px;
+        color: var(--secondary-text-color);
+      }
+    `];
+	}
+	setConfig(config) {
+		super.setConfig(config);
+		checkBentoConfig(config);
+	}
+	disconnectedCallback() {
+		super.disconnectedCallback();
+		for (const [entityId, { value, timer }] of this._pending) {
+			clearTimeout(timer);
+			this.hass?.callService("climate", "set_temperature", { temperature: value }, { entity_id: entityId });
+		}
+		this._pending.clear();
+	}
+	getCardSize() {
+		const rooms = this._view?.rooms.length ?? 0;
+		return Math.max(1, Math.ceil(rooms / (this.config?.columns ?? 2)) * 3);
+	}
+	getGridOptions() {
+		return {
+			columns: 12,
+			rows: "auto",
+			min_columns: 6,
+			min_rows: 2
+		};
+	}
+	render() {
+		if (this.hass === void 0) return A;
+		const view = this._view;
+		if (view === void 0 || view.rooms.length === 0) return b`<div class="tile empty">
+        ${view === void 0 ? "Heating Controller not found." : "No rooms configured."}
+      </div>`;
+		return b`<div class="grid" style="--columns: ${this.config?.columns ?? 2}">
+      ${orderRooms(this.config ?? {}, view.rooms).map((room) => this._tile(room))}
+    </div>`;
+	}
+	_tile(room) {
+		const options = roomOptions(this.config ?? {}, room);
+		const text = roomTile(room, options);
+		const accent = options.color ?? "var(--primary-color)";
+		const alert = this.config?.alert_color ?? "var(--error-color, #db4437)";
+		const g = room.thermostat === void 0 ? void 0 : this.gesture(`room:${room.id}`, room.thermostat, roomActions(this.config ?? {}));
+		const a = g?.interactive === true;
+		const pending = room.thermostat === void 0 ? void 0 : this._pending.get(room.thermostat);
+		return b`<div
+      class="tile ${text.alert ? "alert" : text.active ? "active" : ""} ${pending === void 0 ? "" : "pending"}"
+      style="--accent: ${accent}; --alert: ${alert}"
+    >
+      <div
+        class="main ${a ? "actionable" : ""}"
+        role=${a ? "button" : A}
+        tabindex=${a ? 0 : A}
+        @pointerdown=${a ? g?.down : A}
+        @pointermove=${a ? g?.move : A}
+        @pointercancel=${a ? g?.cancel : A}
+        @pointerleave=${a ? g?.cancel : A}
+        @click=${a ? g?.click : A}
+        @keydown=${a ? g?.key : A}
+        @contextmenu=${a ? g?.menu : A}
+      >
+        <div class="value">${text.value}</div>
+        <div class="icon"><ha-icon .icon=${options.icon ?? "mdi:radiator"}></ha-icon></div>
+        <div class="name">${text.name}</div>
+        <div class="detail ${text.note === true ? "note" : ""}">${text.detail || "\xA0"}</div>
+      </div>
+      ${this._stepper(room, text.name)}
+    </div>`;
+	}
+	_stepper(room, name) {
+		const entityId = room.thermostat;
+		if (entityId === void 0) return A;
+		const climate = this.hass.states[entityId];
+		const current = climate?.attributes["temperature"];
+		const numberOr = (value, fallback) => typeof value === "number" && Number.isFinite(value) ? value : fallback;
+		const step = numberOr(climate?.attributes["target_temp_step"], .5);
+		const min = numberOr(climate?.attributes["min_temp"], 5);
+		const max = numberOr(climate?.attributes["max_temp"], 30);
+		const known = typeof current === "number";
+		const value = this._pending.get(entityId)?.value ?? (known ? current : void 0);
+		const disabled = !known || climate?.state === "unavailable" || climate?.state === "off";
+		const change = (direction) => {
+			if (typeof current !== "number") return;
+			const from = this._pending.get(entityId)?.value ?? current;
+			const next = Math.min(max, Math.max(min, Math.round((from + direction * step) / step) * step));
+			this.dispatchEvent(new CustomEvent("haptic", {
+				detail: "light",
+				bubbles: true,
+				composed: true
+			}));
+			this._setPending(entityId, next);
+		};
+		return b`<div class="stepper">
+      <button
+        type="button"
+        aria-label="Lower ${name}"
+        ?disabled=${disabled || value !== void 0 && value <= min}
+        @click=${() => change(-1)}
+      >
+        <ha-icon icon="mdi:minus"></ha-icon>
+      </button>
+      <span class="target">${value === void 0 ? "–" : `${formatNumber(value)}°`}</span>
+      <button
+        type="button"
+        aria-label="Raise ${name}"
+        ?disabled=${disabled || value !== void 0 && value >= max}
+        @click=${() => change(1)}
+      >
+        <ha-icon icon="mdi:plus"></ha-icon>
+      </button>
+    </div>`;
+	}
+	_setPending(entityId, value) {
+		const previous = this._pending.get(entityId);
+		if (previous !== void 0) clearTimeout(previous.timer);
+		const timer = setTimeout(() => {
+			this._pending.delete(entityId);
+			this.hass.callService("climate", "set_temperature", { temperature: value }, { entity_id: entityId }).finally(() => this.requestUpdate());
+		}, STEPPER_DELAY_MS$1);
+		this._pending.set(entityId, {
+			value,
+			timer
+		});
+		this.requestUpdate();
+	}
+};
 // src/card.ts
 /**
 * The card: one controller, its reason, its load and output, its rooms, its problems, and the two
@@ -2694,6 +3257,18 @@ var CARDS = [
 		element: HeatingControllerBoiler,
 		name: "Heating Controller Boiler",
 		description: "The boiler alone: why it runs, the load against its thresholds and the output."
+	},
+	{
+		tag: "heating-controller-bento-boiler",
+		element: HeatingControllerBentoBoiler,
+		name: "Heating Controller Bento Boiler",
+		description: "The boiler as one bento tile: the output, why it runs, filled to the output."
+	},
+	{
+		tag: "heating-controller-bento-rooms",
+		element: HeatingControllerBentoRooms,
+		name: "Heating Controller Bento Rooms",
+		description: "Every room as a bento tile with its temperature, status and a target stepper."
 	}
 ];
 for (const card of CARDS) if (customElements.get(card.tag) === void 0) customElements.define(card.tag, card.element);

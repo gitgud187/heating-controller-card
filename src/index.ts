@@ -1,4 +1,6 @@
 import { HeatingControllerBoiler } from './boiler';
+import { HeatingControllerBentoBoiler } from './bento-boiler';
+import { HeatingControllerBentoRooms } from './bento-rooms';
 import { HeatingControllerCard } from './card';
 import { HeatingControllerRooms } from './rooms';
 import { HeatingControllerTile } from './tile';
@@ -35,6 +37,18 @@ const CARDS: CardDefinition[] = [
     element: HeatingControllerBoiler,
     name: 'Heating Controller Boiler',
     description: 'The boiler alone: why it runs, the load against its thresholds and the output.',
+  },
+  {
+    tag: 'heating-controller-bento-boiler',
+    element: HeatingControllerBentoBoiler,
+    name: 'Heating Controller Bento Boiler',
+    description: 'The boiler as one bento tile: the output, why it runs, filled to the output.',
+  },
+  {
+    tag: 'heating-controller-bento-rooms',
+    element: HeatingControllerBentoRooms,
+    name: 'Heating Controller Bento Rooms',
+    description: 'Every room as a bento tile with its temperature, status and a target stepper.',
   },
 ];
 
