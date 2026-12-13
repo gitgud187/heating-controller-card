@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { boilerTile, orderRooms, plainReason, roomOptions, roomTile } from './bento';
+import { bentoStyles, boilerTile, orderRooms, plainReason, roomOptions, roomTile } from './bento';
 import { HeatingControllerBentoBoiler } from './bento-boiler';
 import { HeatingControllerBentoRooms, STEPPER_DELAY_MS } from './bento-rooms';
 import { makeHass } from './testing/fixtures';
@@ -173,6 +173,11 @@ describe('HeatingControllerBentoBoiler', () => {
     expect(tile?.classList.contains('fill')).toBe(true);
     expect(tile?.getAttribute('style')).toContain('--fill: 42.0%');
     expect(card.shadowRoot?.querySelector('.value')?.textContent).toBe('42 %');
+  });
+
+  it('fills its grid slot, so it is as tall as the tiles beside it', () => {
+    const host = bentoStyles.cssText.match(/:host\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(host).toMatch(/height:\s*100%/);
   });
 
   it('rejects a bad columns value', () => {

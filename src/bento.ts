@@ -199,6 +199,8 @@ export function checkBentoConfig(config: BentoConfig): void {
 export const bentoStyles = css`
   :host {
     display: block;
+    /* fill the grid slot, so a tile is as tall as its neighbours in the row */
+    height: 100%;
     color: var(--primary-text-color);
     --bento-base: var(--ha-card-background, var(--card-background-color));
     --bento-on-accent: var(--card-background-color, #1c1c1c);
