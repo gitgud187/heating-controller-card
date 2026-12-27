@@ -1903,7 +1903,8 @@ var HeatingControllerBentoBoiler = class extends HeatingCard {
 
       .active .icon ha-icon {
         transform-origin: 50% 85%;
-        animation: flicker 1.6s ease-in-out infinite;
+        /* a few flickers, then still: an endless one keeps a wall tablet busy */
+        animation: flicker 1.6s ease-in-out 8;
       }
 
       @keyframes flicker {
