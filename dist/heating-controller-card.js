@@ -775,16 +775,26 @@ var STATUS_KEY = "sensor:room_status";
 function registryKey(entityId, translationKey) {
 	return `${entityId.split(".")[0]}:${translationKey}`;
 }
+/**
+* The last results, by registry. Every state update asks again, but the frontend passes the same
+* registry object until an entity is added, removed or renamed, and reading thousands of entries
+* each time is slow on a wall tablet.
+*/
+var grouped = /* @__PURE__ */ new WeakMap();
 /** Device id → registry key → entity id, for every entity of the integration. */
 function groupByDevice(hass) {
+	const registry = hass.entities ?? {};
+	const known = grouped.get(registry);
+	if (known !== void 0) return known;
 	const devices = /* @__PURE__ */ new Map();
-	for (const entry of Object.values(hass.entities ?? {})) {
+	for (const entry of Object.values(registry)) {
 		if (entry.platform !== "heating_controller" || !entry.device_id || !entry.translation_key) continue;
 		const key = registryKey(entry.entity_id, entry.translation_key);
 		const entities = devices.get(entry.device_id) ?? /* @__PURE__ */ new Map();
 		entities.set(key, entry.entity_id);
 		devices.set(entry.device_id, entities);
 	}
+	grouped.set(registry, devices);
 	return devices;
 }
 function deviceName(hass, deviceId, fallback) {

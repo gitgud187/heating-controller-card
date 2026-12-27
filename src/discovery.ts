@@ -76,10 +76,24 @@ function registryKey(entityId: string, translationKey: string): string {
   return `${entityId.split('.')[0]}:${translationKey}`;
 }
 
+type DeviceEntities = ReadonlyMap<string, ReadonlyMap<string, string>>;
+
+/**
+ * The last results, by registry. Every state update asks again, but the frontend passes the same
+ * registry object until an entity is added, removed or renamed, and reading thousands of entries
+ * each time is slow on a wall tablet.
+ */
+const grouped = new WeakMap<object, DeviceEntities>();
+
 /** Device id → registry key → entity id, for every entity of the integration. */
-function groupByDevice(hass: HomeAssistant): Map<string, Map<string, string>> {
+function groupByDevice(hass: HomeAssistant): DeviceEntities {
+  const registry = hass.entities ?? {};
+  const known = grouped.get(registry);
+  if (known !== undefined) {
+    return known;
+  }
   const devices = new Map<string, Map<string, string>>();
-  for (const entry of Object.values(hass.entities ?? {})) {
+  for (const entry of Object.values(registry)) {
     if (entry.platform !== PLATFORM || !entry.device_id || !entry.translation_key) {
       continue;
     }
@@ -88,6 +102,7 @@ function groupByDevice(hass: HomeAssistant): Map<string, Map<string, string>> {
     entities.set(key, entry.entity_id);
     devices.set(entry.device_id, entities);
   }
+  grouped.set(registry, devices);
   return devices;
 }
 
@@ -102,7 +117,10 @@ function deviceName(hass: HomeAssistant, deviceId: string, fallback: string): st
   return area ?? fallback;
 }
 
-function pick<T extends object>(entities: Map<string, string>, map: Record<string, keyof T>): T {
+function pick<T extends object>(
+  entities: ReadonlyMap<string, string>,
+  map: Record<string, keyof T>,
+): T {
   const picked: Record<string, string> = {};
   for (const [key, field] of Object.entries(map)) {
     const entityId = entities.get(key);

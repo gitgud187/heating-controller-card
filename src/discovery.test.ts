@@ -51,4 +51,25 @@ describe('discover', () => {
   it('returns nothing when the integration is not set up', () => {
     expect(discover(makeHass({ boiler: null, rooms: [] }))).toBeUndefined();
   });
+
+  it('reads the entity registry once for as long as it stays the same', () => {
+    const hass = makeHass();
+    let reads = 0;
+    const entities = new Proxy(hass.entities ?? {}, {
+      ownKeys(target) {
+        reads += 1;
+        return Reflect.ownKeys(target);
+      },
+    });
+
+    discover({ ...hass, entities });
+    discover({ ...hass, entities });
+
+    expect(reads).toBe(1);
+  });
+
+  it('notices a changed entity registry', () => {
+    expect(discover(makeHass({ boiler: null, rooms: [] }))).toBeUndefined();
+    expect(discover(makeHass())?.id).toBe('controller');
+  });
 });
